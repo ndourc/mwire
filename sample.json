@@ -1,0 +1,11 @@
+{
+    "device_id": "test-device-001",
+    "uuid": "a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90",
+    "timestamp": 1735686690000,
+    "sequence_number": 1,
+    "cpu_usage_percent": 45,
+    "cpu_temperature": 65.5,
+    "cpu_frequency": 2400,
+    "memory_total": 8589934592,
+    "memory_used": 4294967296
+}

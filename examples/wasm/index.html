@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magenta Telemetry Format - WASM Example</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 32px;
+            font-size: 0.95rem;
+        }
+
+        .section {
+            margin-bottom: 28px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 12px;
+            font-size: 1.3rem;
+        }
+
+        .output {
+            background: #2d3748;
+            color: #48bb78;
+            padding: 16px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            margin-top: 12px;
+            overflow-x: auto;
+        }
+
+        .button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 12px;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .metric {
+            display: inline-block;
+            margin-right: 20px;
+            margin-bottom: 8px;
+        }
+
+        .metric-label {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .success {
+            color: #48bb78;
+        }
+
+        .error {
+            color: #f56565;
+        }
+
+        code {
+            background: #edf2f7;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Magenta Telemetry Format</h1>
+        <p class="subtitle">WebAssembly Example - Ultra-lightweight binary telemetry in the browser</p>
+
+        <div class="section">
+            <h2>📊 Create Telemetry Data</h2>
+            <div class="metric">
+                <span class="metric-label">Device:</span> magenta-browser-001
+            </div>
+            <div class="metric">
+                <span class="metric-label">CPU Usage:</span> 75%
+            </div>
+            <div class="metric">
+                <span class="metric-label">Memory:</span> 8 GB used
+            </div>
+            <button class="button" onclick="createAndEncode()">Create & Encode</button>
+            <div id="encode-output" class="output" style="display:none;"></div>
+        </div>
+
+        <div class="section">
+            <h2>📥 Decode Binary Data</h2>
+            <p>Decode the previously encoded binary data back to telemetry.</p>
+            <button class="button" onclick="decodeData()">Decode</button>
+            <div id="decode-output" class="output" style="display:none;"></div>
+        </div>
+
+        <div class="section">
+            <h2>Δ Delta Encoding</h2>
+            <p>Compute delta between two snapshots to minimize transmission size.</p>
+            <button class="button" onclick="testDelta()">Test Delta</button>
+            <div id="delta-output" class="output" style="display:none;"></div>
+        </div>
+
+        <div class="section">
+            <h2>📈 Size Comparison</h2>
+            <p>Compare MTF binary size against JSON for the same telemetry data.</p>
+            <button class="button" onclick="compareSize()">Compare</button>
+            <div id="compare-output" class="output" style="display:none;"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import init, { 
+            JsTelemetryData, 
+            encode, 
+            decode, 
+            computeDelta,
+            applyDelta 
+        } from './pkg/magenta_telemetry_wasm.js';
+
+        let encodedBytes = null;
+
+        async function start() {
+            await init();
+            console.log('✓ WASM module loaded');
+            
+            // Make functions available globally
+            window.MTF = { 
+                JsTelemetryData, 
+                encode, 
+                decode, 
+                computeDelta,
+                applyDelta 
+            };
+        }
+
+        start();
+
+        window.createAndEncode = function() {
+            try {
+                const telemetry = new window.MTF.JsTelemetryData(
+                    "magenta-browser-001",
+                    "a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90",
+                    Date.now(),
+                    1
+                );
+
+                // Note: WASM binding setters would need to be implemented
+                // For this demo, imagine they exist
+                
+                // Encode with LZ4 compression
+                encodedBytes = window.MTF.encode(telemetry, "lz4");
+                
+                const output = document.getElementById('encode-output');
+                output.style.display = 'block';
+                output.innerHTML = `
+<span class="success">✓ Encoded successfully!</span>
+  Size: ${encodedBytes.length} bytes
+  Compression: LZ4
+  Hex preview: ${bytesToHex(encodedBytes.slice(0, 32))}...
+                `.trim();
+            } catch (e) {
+                showError('encode-output', e);
+            }
+        };
+
+        window.decodeData = function() {
+            if (!encodedBytes) {
+                showError('decode-output', 'Please encode data first');
+                return;
+            }
+
+            try {
+                const decoded = window.MTF.decode(encodedBytes);
+                
+                const output = document.getElementById('decode-output');
+                output.style.display = 'block';
+                output.innerHTML = `
+<span class="success">✓ Decoded successfully!</span>
+  Device ID: ${decoded.device_id}
+  Timestamp: ${decoded.timestamp}
+  Sequence: ${decoded.sequence_number}
+                `.trim();
+            } catch (e) {
+                showError('decode-output', e);
+            }
+        };
+
+        window.testDelta = function() {
+            try {
+                const snapshot1 = new window.MTF.JsTelemetryData(
+                    "test",
+                    "00000000-0000-0000-0000-000000000000",
+                    Date.now(),
+                    1
+                );
+
+                const snapshot2 = new window.MTF.JsTelemetryData(
+                    "test",
+                    "00000000-0000-0000-0000-000000000000",
+                    Date.now() + 1000,
+                    2
+                );
+
+                const delta = window.MTF.computeDelta(snapshot1, snapshot2);
+                
+                const fullBytes = window.MTF.encode(snapshot2, "lz4");
+                const deltaBytes = window.MTF.encode(delta, "lz4");
+                
+                const reduction = ((fullBytes.length - deltaBytes.length) / fullBytes.length * 100).toFixed(1);
+
+                const output = document.getElementById('delta-output');
+                output.style.display = 'block';
+                output.innerHTML = `
+<span class="success">✓ Delta computed successfully!</span>
+  Full packet: ${fullBytes.length} bytes
+  Delta packet: ${deltaBytes.length} bytes
+  Reduction: ${reduction}%
+                `.trim();
+            } catch (e) {
+                showError('delta-output', e);
+            }
+        };
+
+        window.compareSize = function() {
+            try {
+                const telemetry = new window.MTF.JsTelemetryData(
+                    "comparison-test",
+                    "a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90",
+                    1735686690000,
+                    42
+                );
+
+                const mtfBytes = window.MTF.encode(telemetry, "none");
+                const mtfLz4Bytes = window.MTF.encode(telemetry, "lz4");
+                
+                // Simulate JSON size (actual would need data fields set)
+                const jsonStr = telemetry.toJSON();
+                const jsonBytes = new TextEncoder().encode(jsonStr);
+
+                const reduction = ((jsonBytes.length - mtfLz4Bytes.length) / jsonBytes.length * 100).toFixed(1);
+
+                const output = document.getElementById('compare-output');
+                output.style.display = 'block';
+                output.innerHTML = `
+<span class="success">✓ Comparison complete!</span>
+
+  Format          Size       Bar
+  ────────────────────────────────────────────
+  JSON            ${jsonBytes.length} bytes   ${'█'.repeat(Math.floor(jsonBytes.length / 20))}
+  MTF             ${mtfBytes.length} bytes    ${'█'.repeat(Math.floor(mtfBytes.length / 20))}
+  MTF+LZ4         ${mtfLz4Bytes.length} bytes   ${'█'.repeat(Math.floor(mtfLz4Bytes.length / 20))}
+
+  <span class="success">Size reduction: ${reduction}%</span>
+                `.trim();
+            } catch (e) {
+                showError('compare-output', e);
+            }
+        };
+
+        function bytesToHex(bytes) {
+            return Array.from(bytes)
+                .map(b => b.toString(16).padStart(2, '0'))
+                .join(' ');
+        }
+
+        function showError(outputId, error) {
+            const output = document.getElementById(outputId);
+            output.style.display = 'block';
+            output.innerHTML = `<span class="error">✗ Error: ${error}</span>`;
+        }
+    </script>
+</body>
+</html>

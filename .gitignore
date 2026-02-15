@@ -1,0 +1,79 @@
+# Rust build artifacts
+/target/
+**/target/
+# Cargo.lock is typically tracked for binaries/CLI tools to ensure reproducible builds
+# Cargo.lock
+
+# Python
+*.pyc
+__pycache__/
+*.so
+*.pyd
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.coverage
+.mypy_cache/
+
+# WASM
+wasm/pkg/
+**/pkg/
+*.wasm
+
+# Node
+node_modules/
+npm-debug.log
+yarn-error.log
+.npm
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.sublime-project
+*.sublime-workspace
+
+# Benchmarks
+benches/target/
+criterion/
+
+# Test outputs
+*.mtf
+*.bin
+test_output/
+# Keep small sample files but ignore large generated datasets if needed
+# /research/
+
+# Documentation
+/docs/_build/
+
+# OS
+Thumbs.db
+
+.agent/
+
+# Dataset folders (large files)
+/tele20k/
+/tele50k/
+/research/
