@@ -95,8 +95,8 @@ mwire stats dataset.mtf
 ## 📚 Documentation
 
 **Full documentation available at:**
-- Website: https://mwire.dev/docs
-- GitHub: https://github.com/your-org/magenta-telemetry-format
+- Website: https://mwire.vercel.app/docs
+- GitHub: https://github.com/ndourc/mwire
 
 **Included files:**
 - QUICKSTART.txt - Get started in 5 minutes
@@ -180,8 +180,8 @@ move mwire.exe %USERPROFILE%\bin\
 ## 🆘 Support
 
 **Need help?**
-- Documentation: https://mwire.dev/docs
-- GitHub Issues: https://github.com/your-org/magenta/issues
+- Documentation: https://mwire.vercel.app/docs
+- GitHub Issues: https://github.com/ndourc/mwire/issues
 - Examples: Check the `examples/` folder
 
 ---
@@ -222,8 +222,8 @@ SOFTWARE.
 **Release Date:** February 2, 2026
 
 **Check for updates:**
-- Website: https://mwire.dev/downloads
-- GitHub Releases: https://github.com/your-org/magenta/releases
+- Website: https://mwire.vercel.app/downloads
+- GitHub Releases: https://github.com/ndourc/mwire/releases
 
 ---
 

@@ -279,7 +279,7 @@ MIT License - see [LICENSE](LICENSE) for details.
 
 ## 🙋 Support
 
-- **Issues**: [GitHub Issues](https://github.com/your-org/magenta-telemetry-format/issues)
+- **Issues**: [GitHub Issues](https://github.com/ndourc/mwire/issues)
 - **Documentation**: [docs/](docs/)
 - **Examples**: [examples/](examples/)
 

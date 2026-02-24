@@ -332,5 +332,5 @@ Potential future additions (non-breaking):
 ---
 
 **Document Version**: 1.0  
-**Last Updated**: 2026-01-01  
+**Last Updated**: 2026-02-25  
 **Status**: Draft Specification

@@ -180,8 +180,8 @@ move mwire.exe %USERPROFILE%\bin\
 ## 🆘 Support
 
 **Need help?**
-- Documentation: https://mwire.dev/docs
-- GitHub Issues: https://github.com/your-org/magenta/issues
+- Documentation: https://mwire.vercel.app/docs
+- GitHub Issues: https://github.com/ndourc/mwire/issues
 - Examples: Check the `examples/` folder
 
 ---
@@ -222,8 +222,8 @@ SOFTWARE.
 **Release Date:** February 2, 2026
 
 **Check for updates:**
-- Website: https://mwire.dev/downloads
-- GitHub Releases: https://github.com/your-org/magenta/releases
+- Website: https://mwire.vercel.app/downloads
+- GitHub Releases: https://github.com/ndourc/mwire/releases
 
 ---
 
@@ -260,8 +260,8 @@ If you find it useful, please:
 
 ---
 
-**Official Website:** https://mwire.dev  
-**Documentation:** https://mwire.dev/docs  
-**Source Code:** https://github.com/your-org/magenta-telemetry-format
+**Official Website:** https://mwire.vercel.app  
+**Documentation:** https://mwire.vercel.app/docs  
+**Source Code:** https://github.com/ndourc/mwire
 
 **Made with ❤️ for the developer community**
