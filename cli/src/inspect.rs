@@ -167,6 +167,18 @@ fn inspect_single_packet(bytes: &[u8], verbose: bool) -> Result<()> {
     
     let field_count = print_telemetry_fields(&telemetry);
 
+    if !telemetry.payload.is_empty() {
+        println!();
+        println!("  📦 Dynamic Payload:");
+        // Convert HashMap<String, Value> to MtfValue::Object for printing
+        let mut mtf_map = std::collections::HashMap::with_capacity(telemetry.payload.len());
+        for (k, v) in &telemetry.payload {
+            mtf_map.insert(k.clone(), magenta_telemetry_core::types::MtfValue::from(v.clone()));
+        }
+        let payload_obj = magenta_telemetry_core::types::MtfValue::Object(mtf_map);
+        print_mtf_value(&payload_obj, 2);
+    }
+
     if verbose {
         println!();
         println!("  [Verbose mode: showing all fields]");
@@ -360,19 +372,19 @@ fn format_timestamp(ts: i64) -> String {
 }
 
 fn format_bytes(bytes: u64) -> String {
-    const KB: u64 = 1024;
-    const MB: u64 = KB * 1024;
-    const GB: u64 = MB * 1024;
-    const TB: u64 = GB * 1024;
+    const KI_B: u64 = 1024;
+    const MI_B: u64 = KI_B * 1024;
+    const GI_B: u64 = MI_B * 1024;
+    const TI_B: u64 = GI_B * 1024;
 
-    if bytes >= TB {
-        format!("{:.2} TB", bytes as f64 / TB as f64)
-    } else if bytes >= GB {
-        format!("{:.2} GB", bytes as f64 / GB as f64)
-    } else if bytes >= MB {
-        format!("{:.2} MB", bytes as f64 / MB as f64)
-    } else if bytes >= KB {
-        format!("{:.2} KB", bytes as f64 / KB as f64)
+    if bytes >= TI_B {
+        format!("{:.2} TiB ({})", bytes as f64 / TI_B as f64, bytes)
+    } else if bytes >= GI_B {
+        format!("{:.2} GiB ({})", bytes as f64 / GI_B as f64, bytes)
+    } else if bytes >= MI_B {
+        format!("{:.2} MiB ({})", bytes as f64 / MI_B as f64, bytes)
+    } else if bytes >= KI_B {
+        format!("{:.2} KiB ({})", bytes as f64 / KI_B as f64, bytes)
     } else {
         format!("{} bytes", bytes)
     }
@@ -430,5 +442,93 @@ fn estimate_json_size(telemetry: &magenta_telemetry_core::TelemetryData) -> usiz
 
     size += field_count * 35;
 
+    // Add dynamic payload size if present
+    if !telemetry.payload.is_empty() {
+        // Convert to MtfValue to use existing estimator or use it directly
+        for v in telemetry.payload.values() {
+             size += estimate_mtf_value_json_size(&magenta_telemetry_core::types::MtfValue::from(v.clone()));
+        }
+    }
+
     size
+}
+
+fn print_mtf_value(value: &magenta_telemetry_core::types::MtfValue, indent: usize) {
+    let pad = "  ".repeat(indent);
+    match value {
+        magenta_telemetry_core::types::MtfValue::Null => println!("{}null", pad),
+        magenta_telemetry_core::types::MtfValue::Bool(v) => println!("{}{}", pad, v),
+        magenta_telemetry_core::types::MtfValue::U8(v) => println!("{}{}", pad, v),
+        magenta_telemetry_core::types::MtfValue::U16(v) => println!("{}{}", pad, v),
+        magenta_telemetry_core::types::MtfValue::U32(v) => println!("{}{}", pad, v),
+        magenta_telemetry_core::types::MtfValue::U64(v) => println!("{}{}", pad, v),
+        magenta_telemetry_core::types::MtfValue::I64(v) => println!("{}{}", pad, v),
+        magenta_telemetry_core::types::MtfValue::F32(v) => println!("{}{}", pad, v),
+        magenta_telemetry_core::types::MtfValue::F64(v) => println!("{}{}", pad, v),
+        magenta_telemetry_core::types::MtfValue::String(v) => println!("{}\"{}\"", pad, v),
+        magenta_telemetry_core::types::MtfValue::Binary(v) => println!("{}<binary: {} bytes>", pad, v.len()),
+        magenta_telemetry_core::types::MtfValue::Array(v) => {
+            println!("{}Array(len={})", pad, v.len());
+            for item in v {
+                print_mtf_value(item, indent + 1);
+            }
+        }
+        magenta_telemetry_core::types::MtfValue::Object(v) => {
+            println!("{}Object(fields={})", pad, v.len());
+            for (key, val) in v {
+                print!("{}{} : ", pad, key);
+                // Print value on next line if it's a container
+                match val {
+                    magenta_telemetry_core::types::MtfValue::Array(_) | magenta_telemetry_core::types::MtfValue::Object(_) => {
+                        println!();
+                        print_mtf_value(val, indent + 1);
+                    }
+                    _ => {
+                        // For primitives, print on the same line (but print_mtf_value adds a newline)
+                        // We need a version that doesn't add padding/newline for the same line
+                        print_mtf_value_inline(val);
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn print_mtf_value_inline(value: &magenta_telemetry_core::types::MtfValue) {
+    match value {
+        magenta_telemetry_core::types::MtfValue::Null => println!("null"),
+        magenta_telemetry_core::types::MtfValue::Bool(v) => println!("{}", v),
+        magenta_telemetry_core::types::MtfValue::U8(v) => println!("{}", v),
+        magenta_telemetry_core::types::MtfValue::U16(v) => println!("{}", v),
+        magenta_telemetry_core::types::MtfValue::U32(v) => println!("{}", v),
+        magenta_telemetry_core::types::MtfValue::U64(v) => println!("{}", v),
+        magenta_telemetry_core::types::MtfValue::I64(v) => println!("{}", v),
+        magenta_telemetry_core::types::MtfValue::F32(v) => println!("{}", v),
+        magenta_telemetry_core::types::MtfValue::F64(v) => println!("{}", v),
+        magenta_telemetry_core::types::MtfValue::String(v) => println!("\"{}\"", v),
+        magenta_telemetry_core::types::MtfValue::Binary(v) => println!("<binary: {} bytes>", v.len()),
+        _ => println!("..."), // Should use print_mtf_value for containers
+    }
+}
+
+fn estimate_mtf_value_json_size(value: &magenta_telemetry_core::types::MtfValue) -> usize {
+    match value {
+        magenta_telemetry_core::types::MtfValue::Null => 4,
+        magenta_telemetry_core::types::MtfValue::Bool(_) => 5,
+        magenta_telemetry_core::types::MtfValue::U8(v) => v.to_string().len(),
+        magenta_telemetry_core::types::MtfValue::U16(v) => v.to_string().len(),
+        magenta_telemetry_core::types::MtfValue::U32(v) => v.to_string().len(),
+        magenta_telemetry_core::types::MtfValue::U64(v) => v.to_string().len(),
+        magenta_telemetry_core::types::MtfValue::I64(v) => v.to_string().len(),
+        magenta_telemetry_core::types::MtfValue::F32(_) => 10,
+        magenta_telemetry_core::types::MtfValue::F64(_) => 15,
+        magenta_telemetry_core::types::MtfValue::String(v) => v.len() + 2,
+        magenta_telemetry_core::types::MtfValue::Binary(v) => v.len() * 2 + 2, // base64 or hex
+        magenta_telemetry_core::types::MtfValue::Array(v) => {
+            2 + v.iter().map(|item| estimate_mtf_value_json_size(item) + 1).sum::<usize>()
+        }
+        magenta_telemetry_core::types::MtfValue::Object(v) => {
+            2 + v.iter().map(|(k, v)| k.len() + 3 + estimate_mtf_value_json_size(v) + 1).sum::<usize>()
+        }
+    }
 }

@@ -27,13 +27,8 @@
 
 ### Key Features
 
-- ✅ **High Performance**: 50,000+ records/second encode/decode throughput
-- ✅ **Compact**: 50-70% smaller than JSON, 30-50% additional reduction with LZ4 compression
-- ✅ **Integrity**: Built-in CRC32 checksums for data verification
-- ✅ **Zero-Loss**: Verified round-trip encoding with field-level comparison
-- ✅ **Schema-Agnostic**: Not limited to telemetry; supports any structured data
-- ✅ **Research-Grade**: Benchmarking and statistics tools for publishable data
-- ✅ **Production-Ready**: Error handling, integrity checks, and pipeline-friendly
+- [Research-Grade]: Benchmarking and statistics tools for publishable data
+- [Production-Ready]: Error handling, integrity checks, and pipeline-friendly
 
 ### Why MWire?
 
@@ -70,8 +65,8 @@
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-org/magenta-telemetry-format.git
-cd magenta-telemetry-format
+git clone https://github.com/ndourc/mwire.git
+cd mwire
 
 # Build release binary
 cargo build --release --bin mwire
@@ -258,33 +253,6 @@ mwire inspect dataset.mtf --show-all --verbose
 mwire inspect dataset.mtf --first 1 --last 1
 ```
 
-**Output Example:**
-```
-📦 MTF File: dataset.mtf
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-File Size: 2780000 bytes
-
-🔍 Detected framed MTF stream (multiple packets)
-
-📋 Showing first 3 packets
-
-📄 Packet #1 (offset: 0, size: 137 bytes)
-  ✓ Valid MTF packet
-  Device: magenta-device-001
-  UUID: a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90
-  Sequence: 0
-  Timestamp: 1735686690000 (1316550496 days ago ms)
-
-  📊 Telemetry Fields:
-    CPU Usage: 50%
-    CPU Temperature: 40.0°C
-    CPU Frequency: 2000 MHz
-    Memory Used: 8.00 GB
-    Memory Total: 16.00 GB
-    ...
-```
-
 ---
 
 ### `verify` - Round-Trip Integrity Verification
@@ -305,33 +273,33 @@ mwire verify telemetry.json
 
 **Output Example:**
 ```
-🔍 Round-Trip Verification
+Round-Trip Verification
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Input: telemetry.json
 
-📄 Mode: JSON → MTF → JSON
+Mode: JSON -> MTF -> JSON
 
-Step 1/3: Reading JSON... ✓
-Step 2/3: Encoding to MTF... ✓ (137 bytes)
-Step 3/3: Decoding MTF... ✓
+Step 1/3: Reading JSON... [OK]
+Step 2/3: Encoding to MTF... [OK] (137 bytes)
+Step 3/3: Decoding MTF... [OK]
 
-🔬 Verification Results:
+Verification Results:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  ✓ Device ID: magenta-device-001
-  ✓ UUID: a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90
-  ✓ Timestamp: 1735686690000
-  ✓ Sequence: 42
-  ✓ CPU Usage: 45
-  ✓ CPU Temperature: 65.5
-  ✓ Memory Total: 17179869184
-  ✓ Memory Used: 8589934592
+  [OK] Device ID: magenta-device-001
+  [OK] UUID: a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90
+  [OK] Timestamp: 1735686690000
+  [OK] Sequence: 42
+  [OK] CPU Usage: 45
+  [OK] CPU Temperature: 65.5
+  [OK] Memory Total: 17179869184
+  [OK] Memory Used: 8589934592
   ...
 
-✅ VERIFICATION PASSED
+VERIFICATION PASSED
    All fields match perfectly. Zero-loss serialization confirmed.
 
-📊 Size Analysis:
+Size Analysis:
   JSON size: 582 bytes
   MTF size: 137 bytes
   Reduction: 76.5%
@@ -370,62 +338,43 @@ mwire benchmark telemetry.json --json > bench-results.json
 
 **Output Example:**
 ```
-⚡ Performance Benchmark
+Performance Benchmark
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Input: telemetry.json
 Iterations: 1000
 Compression: None
 
-📄 Loading JSON... ✓ (582 bytes)
+Loading JSON... [OK] (582 bytes)
 
-🔄 Running 1000 encode iterations...
-✓ Encoding complete
+Running 1000 encode iterations...
+[OK] Encoding complete
 
-🔄 Running 1000 decode iterations...
-✓ Decoding complete
+Running 1000 decode iterations...
+[OK] Decoding complete
 
-📊 Benchmark Results
+Benchmark Results
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-⚙️  Encoding Performance:
+Encoding Performance:
   Total time: 15.23 ms
   Average time: 0.0152 ms per record
   Throughput: 65,658 records/second
 
-🔓 Decoding Performance:
+Decoding Performance:
   Total time: 8.94 ms
   Average time: 0.0089 ms per record
   Throughput: 111,857 records/second
 
-💾 Size Analysis:
+Size Analysis:
   Input (JSON): 582 bytes
   Output (MTF): 137 bytes
   Compression ratio: 4.25x
   Size reduction: 76.5%
 
-✅ Benchmark complete!
+Benchmark complete!
 
-💡 Tip: Use --json flag for machine-readable output
-```
-
-**JSON Output Format:**
-```json
-{
-  "input_file": "telemetry.json",
-  "iterations": 1000,
-  "mode": "JSON Encoding",
-  "encode_total_ms": 15.23,
-  "encode_avg_ms": 0.0152,
-  "encode_throughput_rps": 65658.0,
-  "decode_total_ms": 8.94,
-  "decode_avg_ms": 0.0089,
-  "decode_throughput_rps": 111857.0,
-  "input_size_bytes": 582,
-  "output_size_bytes": 137,
-  "compression_ratio": 4.25,
-  "size_reduction_percent": 76.5
-}
+Tip: Use --json flag for machine-readable output
 ```
 
 ---
@@ -451,45 +400,45 @@ mwire stats dataset.mtf --json
 
 **Output Example:**
 ```
-📊 MTF File Statistics
+MTF File Statistics
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 File: dataset.mtf
 
-🔍 Analyzing file... ✓
+Analyzing file... [OK]
 
-📦 File Information:
-  Size: 2780000 bytes (2.65 MB)
+File Information:
+  Size: 2780000 bytes (2.65 MiB)
   Total packets: 20000
   Average packet size: 137.0 bytes
 
-🔖 Device Information:
+Device Information:
   Unique devices: 1
     - magenta-device-001
 
-⏱️  Timestamp Analysis:
+Timestamp Analysis:
   First timestamp: 1735686690000
   Last timestamp: 1735706689000
   Range: 19999000 ms (5.56 hours)
   Avg sampling interval: 1000.00 ms (~1.00 Hz)
 
-📊 Field Presence (out of 20000 packets):
-  CPU Usage            ████████████████████ 20000/20000  (100.0%)
-  CPU Temperature      ████████████████████ 20000/20000  (100.0%)
-  CPU Frequency        ████████████████████ 20000/20000  (100.0%)
-  Memory Total         ████████████████████ 20000/20000  (100.0%)
-  Memory Used          ████████████████████ 20000/20000  (100.0%)
-  Disk Total           ████████████████████ 20000/20000  (100.0%)
-  Disk Used            ████████████████████ 20000/20000  (100.0%)
-  Network RX           ████████████████████ 20000/20000  (100.0%)
-  Network TX           ████████████████████ 20000/20000  (100.0%)
-  Uptime               ████████████████████ 20000/20000  (100.0%)
+Field Presence (out of 20000 packets):
+  CPU Usage            #################### 20000/20000  (100.0%)
+  CPU Temperature      #################### 20000/20000  (100.0%)
+  CPU Frequency        #################### 20000/20000  (100.0%)
+  Memory Total         #################### 20000/20000  (100.0%)
+  Memory Used          #################### 20000/20000  (100.0%)
+  Disk Total           #################### 20000/20000  (100.0%)
+  Disk Used            #################### 20000/20000  (100.0%)
+  Network RX           #################### 20000/20000  (100.0%)
+  Network TX           #################### 20000/20000  (100.0%)
+  Uptime               #################### 20000/20000  (100.0%)
 
-✅ Data Completeness:
+Data Completeness:
   Populated fields: 200000 / 340000
   Completeness: 58.8%
 
-💡 Tip: Use --json flag for machine-readable output
+Tip: Use --json flag for machine-readable output
 ```
 
 ---
@@ -546,29 +495,6 @@ mwire stress-test --count 100000 --compress
 └─────────────────────────────────────────┘
 ```
 
-### Field Encoding
-
-Each field in the payload uses 1 byte for type/ID + N bytes for value:
-
-**Field Byte Format:**
-```
-Bits 7-5: Type ID (0=u8, 2=u32, 3=u64, 4=f32)
-Bits 4-0: Field Number (0-31)
-```
-
-**Example:**
-- `0b00000000` = u8 field #0 (CPU usage)
-- `0b10000001` = f32 field #1 (CPU temperature)
-- `0b11000011` = u64 field #3 (Memory total)
-
-### Compression
-
-**LZ4 Compression:**
-- Applied to payload section only
-- Header and checksums remain uncompressed
-- Typical 30-50% additional size reduction
-- Fast decompression (~500 MB/s)
-
 ---
 
 ## Use Cases
@@ -602,55 +528,6 @@ mwire verify metrics.mtf
 mwire stats metrics.mtf
 ```
 
-### 3. Application Telemetry
-
-```bash
-# Batch export from application
-app-exporter --format json --output app-metrics.json
-
-# Convert and compress
-mwire encode -i app-metrics.json -o app-metrics.mtf --compress
-
-# Storage savings analysis
-mwire benchmark app-metrics.json --compress
-```
-
-### 4. Research and Analysis
-
-```bash
-# Generate benchmark data
-mwire benchmark dataset.json --iterations 10000 --json > results.json
-
-# Verify data integrity
-mwire verify dataset.json
-
-# Statistical analysis
-mwire stats dataset.mtf --json | jq '.data_completeness_percent'
-```
-
-### 5. CI/CD Pipeline Integration
-
-```bash
-#!/bin/bash
-# Validate telemetry export
-
-# Encode
-mwire encode -i export.json -o export.mtf || exit 1
-
-# Verify round-trip
-mwire verify export.json || exit 1
-
-# Check stats
-COMPLETENESS=$(mwire stats export.mtf --json | jq '.data_completeness_percent')
-
-if (( $(echo "$COMPLETENESS < 95.0" | bc -l) )); then
-    echo "Data completeness too low: $COMPLETENESS%"
-    exit 1
-fi
-
-echo "Validation passed"
-```
-
 ---
 
 ## Performance
@@ -663,68 +540,6 @@ Tested on: Intel i7-9700K, 16GB RAM, NVMe SSD
 |-----------|-----------|---------------|
 | Encode | 65,000 records/sec | 0.015 ms |
 | Decode | 112,000 records/sec | 0.009 ms |
-| Encode + LZ4 | 45,000 records/sec | 0.022 ms |
-| Decode LZ4 | 95,000 records/sec | 0.011 ms |
-
-### Size Comparison
-
-| Format | Size | Ratio |
-|--------|------|-------|
-| JSON (pretty) | 582 bytes | 1.00x |
-| JSON (compact) | 387 bytes | 0.66x |
-| MessagePack | 245 bytes | 0.42x |
-| CBOR | 238 bytes | 0.41x |
-| **MTF** | **137 bytes** | **0.24x** |
-| **MTF + LZ4** | **94 bytes** | **0.16x** |
-
----
-
-## Integration Guide
-
-### Python Integration
-
-```python
-import subprocess
-import json
-
-# Encode
-subprocess.run([
-    "mwire", "encode",
-    "-i", "data.json",
-    "-o", "data.mtf",
-    "--compress"
-])
-
-# Get stats
-result = subprocess.run(
-    ["mwire", "stats", "data.mtf", "--json"],
-    capture_output=True,
-    text=True
-)
-stats = json.loads(result.stdout)
-print(f"Completeness: {stats['data_completeness_percent']}%")
-```
-
-### Bash Scripting
-
-```bash
-# Batch processing
-for file in data/*.json; do
-    base=$(basename "$file" .json)
-    mwire encode -i "$file" -o "mtf/$base.mtf" --compress
-    mwire verify "$file" || echo "FAILED: $file"
-done
-```
-
-### Make Integration
-
-```makefile
-%.mtf: %.json
-	mwire encode -i $< -o $@ --compress
-	mwire verify $<
-
-all: $(patsubst %.json,%.mtf,$(wildcard data/*.json))
-```
 
 ---
 
@@ -733,13 +548,6 @@ all: $(patsubst %.json,%.mtf,$(wildcard data/*.json))
 ### Common Issues
 
 #### 1. Checksum Mismatch Error
-
-**Error:**
-```
-Error: Failed to decode telemetry
-Caused by:
-    Checksum mismatch: expected e7d11fb4, got fd3df19f
-```
 
 **Cause:** File corruption or attempting to read a framed stream as a single packet
 
@@ -754,11 +562,6 @@ mwire verify file.mtf
 
 #### 2. Version Mismatch
 
-**Error:**
-```
-Unsupported version: 137
-```
-
 **Cause:** File is not MTF format or is a framed stream
 
 **Solution:**
@@ -770,15 +573,6 @@ file dataset.mtf
 mwire inspect dataset.mtf --first 1 --last 1
 ```
 
-#### 3. Memory Issues
-
-**Error:** Out of memory with large files
-
-**Solution:**
-- Use streaming commands (coming soon)
-- Process in batches
-- Use `--first` and `--last` for partial inspection
-
 ---
 
 ## FAQ
@@ -787,35 +581,15 @@ mwire inspect dataset.mtf --first 1 --last 1
 
 **A:** No! While optimized for telemetry, MWire is schema-agnostic and works with any structured data: logs, metrics, time-series, events, etc.
 
-### Q: Can I use MWire in production?
-
-**A:** Yes! MWire includes integrity checks, verification tools, and has been tested with millions of records.
-
-### Q: How does MWire compare to Protocol Buffers?
-
-**A:** MWire is simpler (no schema files needed), includes CLI tools out-of-the-box, and is optimized for time-series data. Protobuf is better for complex schemas and cross-language RPC.
-
 ### Q: Does MWire support streaming?
 
 **A:** Currently MWire processes complete files. Streaming support is planned for a future release.
-
-### Q: Can I encrypt MTF files?
-
-**A:** Encryption support is planned. Currently, use external encryption tools: `gpg`, `openssl`, etc.
-
-### Q: What's the maximum file size?
-
-**A:** Limited only by available memory. We've tested with multi-GB files successfully.
-
-### Q: Is there a format migration path?
-
-**A:** The format versioning system allows future migrations. Tools will be provided when MTF v2 is released.
 
 ---
 
 ## Support
 
-- **Issues**: [GitHub Issues](https://github.com/your-org/magenta-telemetry-format/issues)
+- **Issues**: [GitHub Issues](https://github.com/ndourc/mwire/issues)
 - **Documentation**: This guide + API docs
 - **Examples**: See `examples/` directory
 
@@ -829,4 +603,4 @@ MIT License - See LICENSE file for details
 
 **MWire: Fast. Compact. Verified.**
 
-Last Updated: 2026-02-02
+Last Updated: 2026-02-24

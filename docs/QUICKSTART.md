@@ -8,7 +8,7 @@ Get up and running with MWire in 5 minutes.
 
 ```bash
 # Navigate to the project
-cd magenta-telemetry-format
+cd mwire
 
 # Build the release binary
 cargo build --release --bin mwire
@@ -58,7 +58,7 @@ mwire encode -i sample.json -o sample.mtf
 
 **Output:**
 ```
-✓ Encoded successfully
+[OK] Encoded successfully
   Input: 378 bytes
   Output: 137 bytes
   Reduction: 63.8%
@@ -78,12 +78,12 @@ mwire inspect sample.mtf
 
 **Output:**
 ```
-📦 MTF File: sample.mtf
+MTF File: sample.mtf
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 File Size: 137 bytes
 
-📋 Header:
+Header:
   Version: 0x01
   Flags: 0b00000000
     Compression: None
@@ -93,16 +93,16 @@ File Size: 137 bytes
   Sequence: 1
   Device ID Length: 10 bytes
 
-🔖 Identity:
+Identity:
   Device ID: sensor-001
   UUID: a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90
 
-📊 Telemetry Data:
+Telemetry Data:
   CPU Usage: 45%
   CPU Temperature: 65.5°C
   CPU Frequency: 2400 MHz
-  Memory Total: 16.00 GB
-  Memory Used: 8.00 GB
+  Memory Total: 16.00 GiB
+  Memory Used: 8.00 GiB
   ...
 ```
 
@@ -116,24 +116,24 @@ mwire verify sample.json
 
 **Output:**
 ```
-🔍 Round-Trip Verification
+Round-Trip Verification
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Step 1/3: Reading JSON... ✓
-Step 2/3: Encoding to MTF... ✓ (137 bytes)
-Step 3/3: Decoding MTF... ✓
+Step 1/3: Reading JSON... [OK]
+Step 2/3: Encoding to MTF... [OK] (137 bytes)
+Step 3/3: Decoding MTF... [OK]
 
-🔬 Verification Results:
+Verification Results:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  ✓ Device ID: sensor-001
-  ✓ UUID: a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90
-  ✓ Timestamp: 1735686690000
-  ✓ Sequence: 1
-  ✓ CPU Usage: 45
-  ✓ CPU Temperature: 65.5
+  [OK] Device ID: sensor-001
+  [OK] UUID: a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90
+  [OK] Timestamp: 1735686690000
+  [OK] Sequence: 1
+  [OK] CPU Usage: 45
+  [OK] CPU Temperature: 65.5
   ...
 
-✅ VERIFICATION PASSED
+VERIFICATION PASSED
    All fields match perfectly. Zero-loss serialization confirmed.
 ```
 
@@ -147,22 +147,22 @@ mwire benchmark sample.json --iterations 1000
 
 **Output:**
 ```
-⚡ Performance Benchmark
+Performance Benchmark
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Iterations: 1000
 
-⚙️ Encoding Performance:
+Encoding Performance:
   Total time: 15.23 ms
   Average time: 0.0152 ms per record
   Throughput: 65,658 records/second
 
-🔓 Decoding Performance:
+Decoding Performance:
   Total time: 8.94 ms
   Average time: 0.0089 ms per record
   Throughput: 111,857 records/second
 
-💾 Size Analysis:
+Size Analysis:
   Input (JSON): 378 bytes
   Output (MTF): 137 bytes
   Compression ratio: 2.76x
@@ -228,7 +228,7 @@ for file in data/*.json; do
         continue
     fi
     
-    echo "✓ $file processed successfully"
+    echo "[OK] $file processed successfully"
 done
 
 echo "Batch processing complete"
@@ -334,6 +334,6 @@ mwire benchmark --help
 
 ---
 
-**You're ready to use MWire!** 🚀
+**You're ready to use MWire!**
 
 For detailed documentation, see [docs/README.md](README.md)

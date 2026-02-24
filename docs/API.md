@@ -155,7 +155,7 @@ Perform round-trip verification to ensure zero-loss encoding.
 
 **Synopsis:**
 ```bash
-mwire verify <FILE>
+mwire verify <FILE> [--strict]
 ```
 
 **Arguments:**
@@ -163,11 +163,12 @@ mwire verify <FILE>
 | Argument | Description |
 |----------|-------------|
 | `<FILE>` | JSON or MTF file to verify |
+| `--strict`| Perform deep structural comparison |
 
 **Behavior:**
 
-- **JSON Input**: Encodes to MTF → Decodes back → Compares all fields
-- **MTF Input**: Decodes to struct → Re-encodes → Compares binary
+- **JSON Input**: Encodes to MTF -> Decodes back -> Compares all fields
+- **MTF Input**: Decodes to data structure, re-encodes, compares binary
 
 **Exit Codes:**
 - `0` - Verification passed (all fields match)
@@ -178,6 +179,9 @@ mwire verify <FILE>
 ```bash
 # Verify JSON encoding
 mwire verify telemetry.json
+
+# Verify with strict structural check
+mwire verify telemetry.json --strict
 
 # Verify MTF decoding
 mwire verify telemetry.mtf
@@ -229,16 +233,6 @@ mwire benchmark data.json
 
 # High iteration count
 mwire benchmark data.json --iterations 10000
-
-# With compression
-mwire benchmark data.json --compress --iterations 5000
-
-# Machine-readable output
-mwire benchmark data.json --json > results.json
-
-# Compare compressed vs uncompressed
-mwire benchmark data.json --iterations 5000 > uncompressed.txt
-mwire benchmark data.json --compress --iterations 5000 > compressed.txt
 ```
 
 **Output Metrics:**
@@ -297,16 +291,6 @@ mwire stats dataset.mtf
 
 # Machine-readable output
 mwire stats dataset.mtf --json
-
-# Extract specific stats with jq
-mwire stats dataset.mtf --json | jq '.total_packets'
-mwire stats dataset.mtf --json | jq '.data_completeness_percent'
-
-# Check completeness threshold
-COMPLETENESS=$(mwire stats data.mtf --json | jq '.data_completeness_percent')
-if (( $(echo "$COMPLETENESS < 95.0" | bc -l) )); then
-    echo "Warning: Low data completeness"
-fi
 ```
 
 **Output Metrics:**
@@ -343,16 +327,7 @@ fi
   "device_ids": ["magenta-device-001"],
   "first_timestamp": 1735686690000,
   "last_timestamp": 1735706689000,
-  "timestamp_range_ms": 19999000,
-  "avg_sampling_interval_ms": 1000.0,
-  "fields_present": {
-    "cpu_usage_percent": 20000,
-    "cpu_temperature": 20000,
-    ...
-  },
-  "total_possible_fields": 340000,
-  "total_populated_fields": 200000,
-  "data_completeness_percent": 58.8
+  "timestamp_range_ms": 19999000
 }
 ```
 
@@ -386,23 +361,7 @@ mwire stress-test
 
 # High-volume test
 mwire stress-test --count 1000000
-
-# With compression
-mwire stress-test --count 100000 --compress
-
-# Delta encoding test
-mwire stress-test --count 50000 --delta
-
-# Combined features
-mwire stress-test --count 100000 --compress --delta
 ```
-
-**Output:**
-- Encode performance
-- Decode performance
-- Memory usage (if available)
-- Total time
-- Average throughput
 
 ---
 
@@ -411,7 +370,6 @@ mwire stress-test --count 100000 --compress --delta
 Currently, MWire does not use environment variables for configuration.
 
 **Planned:**
-- `MWIRE_CONFIG` - Path to configuration file
 - `MWIRE_LOG_LEVEL` - Logging verbosity (error, warn, info, debug)
 
 ---
@@ -419,19 +377,6 @@ Currently, MWire does not use environment variables for configuration.
 ## Configuration Files
 
 **Planned feature:** `.mwire.toml` configuration file support.
-
-Example future configuration:
-```toml
-[defaults]
-compression = "lz4"
-pretty_json = true
-
-[benchmark]
-default_iterations = 5000
-
-[stats]
-default_format = "json"
-```
 
 ---
 
@@ -448,33 +393,6 @@ Required fields:
   "sequence_number": "u32"
 }
 ```
-
-Optional telemetry fields:
-```json
-{
-  "cpu_usage_percent": "u8 (0-100)",
-  "cpu_temperature": "f32",
-  "cpu_frequency": "u32",
-  "memory_total": "u64",
-  "memory_used": "u64",
-  "memory_available": "u64",
-  "swap_total": "u64",
-  "swap_used": "u64",
-  "disk_total": "u64",
-  "disk_used": "u64",
-  "disk_read_bytes": "u64",
-  "disk_write_bytes": "u64",
-  "network_rx_bytes": "u64",
-  "network_tx_bytes": "u64",
-  "network_rx_packets": "u64",
-  "network_tx_packets": "u64",
-  "uptime_seconds": "u64"
-}
-```
-
-### MTF Binary Format
-
-See main documentation for complete binary format specification.
 
 ---
 
@@ -504,52 +422,12 @@ See main documentation for complete binary format specification.
    mwire benchmark sample.json --iterations 10000
    ```
 
-3. **Verify data integrity in pipelines**
-   ```bash
-   mwire verify data.json || exit 1
-   ```
-
-### Scripting
-
-1. **Use `--json` for machine-readable output**
-   ```bash
-   mwire stats data.mtf --json | jq '.data_completeness_percent'
-   ```
-
-2. **Check exit codes**
-   ```bash
-   if ! mwire encode -i input.json -o output.mtf; then
-       echo "Encoding failed"
-       exit 1
-   fi
-   ```
-
-3. **Batch processing**
-   ```bash
-   for file in *.json; do
-       mwire encode -i "$file" -o "${file%.json}.mtf" --compress
-   done
-   ```
-
 ### Data Validation
 
 1. **Always verify after encoding**
    ```bash
    mwire encode -i data.json -o data.mtf
    mwire verify data.json
-   ```
-
-2. **Check completeness**
-   ```bash
-   COMPLETENESS=$(mwire stats data.mtf --json | jq '.data_completeness_percent')
-   if (( $(echo "$COMPLETENESS < 90.0" | bc -l) )); then
-       echo "Warning: Data completeness below threshold"
-   fi
-   ```
-
-3. **Inspect before committing**
-   ```bash
-   mwire inspect new-data.mtf --first 1 --last 10
    ```
 
 ---
@@ -559,12 +437,12 @@ See main documentation for complete binary format specification.
 ### Version 1.0.0 (Current)
 
 **Features:**
-- ✅ encode/decode commands
-- ✅ inspect with packet range selection
-- ✅ verify with round-trip testing
-- ✅ benchmark performance analysis
-- ✅ stats dataset statistics
-- ✅ stress-test high-volume testing
+- encode/decode commands
+- inspect with packet range selection
+- verify with round-trip testing
+- benchmark performance analysis
+- stats dataset statistics
+- stress-test high-volume testing
 
 **Improvements:**
 - CRC32 checksum validation
@@ -572,10 +450,6 @@ See main documentation for complete binary format specification.
 - Framed stream detection
 - JSON output options
 
-**Bug Fixes:**
-- Fixed checksum mismatch on framed streams
-- Improved error messages
-
 ---
 
-**Last Updated:** 2026-02-02
+**Last Updated:** 2026-02-24

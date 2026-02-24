@@ -9,3 +9,4 @@ license.workspace = true
 lz4_flex.workspace = true
 crc32fast.workspace = true
 serde.workspace = true
+serde_json.workspace = true

@@ -60,7 +60,9 @@ Every MTF packet consists of three sections:
 
 ---
 
-### Header Format (15 bytes)
+## Header Format (15 bytes)
+
+All multi-byte integers are in **little-endian** byte order.
 
 | Offset | Size | Type | Field | Description |
 |--------|------|------|-------|-------------|

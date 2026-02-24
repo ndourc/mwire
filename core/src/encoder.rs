@@ -2,7 +2,7 @@
 //!
 //! Encodes TelemetryData into the MTF binary format.
 
-use crate::types::{CompressionType, FieldId, TelemetryData, TypeId};
+use crate::types::{CompressionType, FieldId, TelemetryData, TypeId, ExtendedTypeId, MtfValue};
 use crate::compression;
 
 const VERSION: u8 = 0x01;
@@ -162,6 +162,15 @@ fn encode_payload(data: &TelemetryData) -> Result<Vec<u8>, String> {
         encode_u64_field(&mut payload, FieldId::UptimeSeconds as u8, val);
     }
 
+    if !data.payload.is_empty() {
+        let mut mtf_map = std::collections::HashMap::with_capacity(data.payload.len());
+        for (k, v) in &data.payload {
+            mtf_map.insert(k.clone(), MtfValue::from(v.clone()));
+        }
+        let mtf_value = MtfValue::Object(mtf_map);
+        encode_dynamic_field(&mut payload, FieldId::DynamicPayload as u8, &mtf_value);
+    }
+
     Ok(payload)
 }
 
@@ -191,6 +200,84 @@ fn encode_f32_field(buffer: &mut Vec<u8>, field_num: u8, value: f32) {
     let field_byte = TypeId::F32.encode_field_byte(field_num);
     buffer.push(field_byte);
     buffer.extend_from_slice(&value.to_le_bytes());
+}
+
+/// Encode a dynamic field (Extended)
+fn encode_dynamic_field(buffer: &mut Vec<u8>, field_num: u8, value: &MtfValue) {
+    let field_byte = TypeId::Extended.encode_field_byte(field_num);
+    buffer.push(field_byte);
+    encode_value_recursive(buffer, value);
+}
+
+/// Recursively encode an MtfValue
+fn encode_value_recursive(buffer: &mut Vec<u8>, value: &MtfValue) {
+    match value {
+        MtfValue::Null => {
+            buffer.push(ExtendedTypeId::Null as u8);
+        }
+        MtfValue::Bool(v) => {
+            buffer.push(ExtendedTypeId::Bool as u8);
+            buffer.push(if *v { 1 } else { 0 });
+        }
+        MtfValue::U8(v) => {
+            buffer.push(ExtendedTypeId::U8 as u8);
+            buffer.push(*v);
+        }
+        MtfValue::U16(v) => {
+            buffer.push(ExtendedTypeId::U16 as u8);
+            buffer.extend_from_slice(&v.to_le_bytes());
+        }
+        MtfValue::U32(v) => {
+            buffer.push(ExtendedTypeId::U32 as u8);
+            buffer.extend_from_slice(&v.to_le_bytes());
+        }
+        MtfValue::U64(v) => {
+            buffer.push(ExtendedTypeId::U64 as u8);
+            buffer.extend_from_slice(&v.to_le_bytes());
+        }
+        MtfValue::I64(v) => {
+            buffer.push(ExtendedTypeId::I64 as u8);
+            buffer.extend_from_slice(&v.to_le_bytes());
+        }
+        MtfValue::F32(v) => {
+            buffer.push(ExtendedTypeId::F32 as u8);
+            buffer.extend_from_slice(&v.to_le_bytes());
+        }
+        MtfValue::F64(v) => {
+            buffer.push(ExtendedTypeId::F64 as u8);
+            buffer.extend_from_slice(&v.to_le_bytes());
+        }
+        MtfValue::String(v) => {
+            buffer.push(ExtendedTypeId::String as u8);
+            let bytes = v.as_bytes();
+            buffer.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
+            buffer.extend_from_slice(bytes);
+        }
+        MtfValue::Binary(v) => {
+            buffer.push(ExtendedTypeId::Binary as u8);
+            buffer.extend_from_slice(&(v.len() as u32).to_le_bytes());
+            buffer.extend_from_slice(v);
+        }
+        MtfValue::Array(v) => {
+            buffer.push(ExtendedTypeId::Array as u8);
+            buffer.extend_from_slice(&(v.len() as u32).to_le_bytes());
+            for item in v {
+                encode_value_recursive(buffer, item);
+            }
+        }
+        MtfValue::Object(v) => {
+            buffer.push(ExtendedTypeId::Object as u8);
+            buffer.extend_from_slice(&(v.len() as u32).to_le_bytes());
+            for (key, val) in v {
+                // Encode key as string (length + bytes)
+                let key_bytes = key.as_bytes();
+                buffer.extend_from_slice(&(key_bytes.len() as u32).to_le_bytes());
+                buffer.extend_from_slice(key_bytes);
+                // Encode value
+                encode_value_recursive(buffer, val);
+            }
+        }
+    }
 }
 
 /// Compute CRC32 checksum

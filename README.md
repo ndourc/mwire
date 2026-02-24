@@ -7,7 +7,7 @@
 
 ---
 
-## 🚀 Overview
+## Overview
 
 MWire is a compact, efficient binary format designed for:
 - **IoT & Telemetry** - Sensor data, device metrics
@@ -16,22 +16,22 @@ MWire is a compact, efficient binary format designed for:
 
 ### Key Features
 
-- ⚡ **Fast**: 50,000-100,000+ records/sec throughput
-- 💾 **Compact**: 50-70% smaller than JSON (up to 84% with compression)
-- ✅ **Verified**: Zero-loss round-trip validation
-- 🔒 **Reliable**: Built-in CRC32 checksums
-- 📊 **Research-Grade**: Benchmarking and statistics tools
-- 🎯 **Schema-Agnostic**: Not limited to telemetry use cases
+- **Fast**: 50,000-100,000+ records/sec throughput
+- **Compact**: 50-70% smaller than JSON (up to 84% with compression)
+- **Verified**: Zero-loss round-trip validation
+- **Reliable**: Built-in CRC32 checksums
+- **Research-Grade**: Benchmarking and statistics tools
+- **Schema-Agnostic**: Not limited to telemetry use cases
 
 ---
 
-## 📦 Installation
+## Installation
 
 ### Build from Source
 
 ```bash
-git clone https://github.com/your-org/magenta-telemetry-format.git
-cd magenta-telemetry-format
+git clone https://github.com/ndourc/mwire.git
+cd mwire
 cargo build --release --bin mwire
 ```
 
@@ -39,7 +39,7 @@ Binary location: `target/release/mwire`
 
 ---
 
-## ⚡ Quick Start
+## Usage
 
 ### 1. Encode JSON to MTF
 
@@ -79,7 +79,7 @@ mwire stats dataset.mtf
 
 ---
 
-## 📚 Documentation
+## Documentation
 
 | Document | Description |
 |----------|-------------|
@@ -91,7 +91,7 @@ mwire stats dataset.mtf
 
 ---
 
-## 🎯 Use Cases
+## Use Cases
 
 ### IoT Data Pipeline
 ```bash
@@ -119,7 +119,7 @@ mwire stats export.mtf --json | jq '.data_completeness_percent'
 
 ---
 
-## 📊 Performance
+## Performance
 
 ### Throughput
 - **Encode**: ~65,000 records/second
@@ -139,7 +139,7 @@ mwire stats export.mtf --json | jq '.data_completeness_percent'
 
 ---
 
-## 🛠️ Available Commands
+## Available Commands
 
 | Command | Description |
 |---------|-------------|
@@ -155,10 +155,10 @@ See [API Reference](docs/API.md) for detailed documentation.
 
 ---
 
-## 🏗️ Project Structure
+## Project Structure
 
 ```
-magenta-telemetry-format/
+mwire/
 ├── cli/                  # MWire CLI tool
 │   └── src/
 │       ├── main.rs      # CLI entry point
@@ -185,7 +185,7 @@ magenta-telemetry-format/
 
 ---
 
-## 🔬 Format Specification
+## Format Specification
 
 **MTS-1 (Magenta Telemetry Specification v1.0)**
 
@@ -216,48 +216,48 @@ See [FORMAT.md](docs/FORMAT.md) for complete specification.
 
 ---
 
-## 🌐 Language Bindings
+## Language Bindings
 
 | Language | Status | Package |
 |----------|--------|---------|
-| **Rust** | ✅ Native | `magenta-telemetry-core` |
-| **Python** | ✅ Available | `magenta-telemetry` (PyPI) |
-| JavaScript | 🚧 Planned | TBD |
-| Go | 🚧 Planned | TBD |
+| **Rust** | Native | `magenta-telemetry-core` |
+| **Python** | Available | `magenta-telemetry` (PyPI) |
+| JavaScript | Planned | TBD |
+| Go | Planned | TBD |
 
 ---
 
-## 🗺️ Roadmap
+## Roadmap
 
-### ✅ Phase 1: Foundation (Complete)
-- [x] Core encode/decode
-- [x] CLI tool (MWire)
-- [x] Inspection and verification
-- [x] Benchmarking and statistics
-- [x] Python bindings
+### Phase 1: Foundation (Complete)
+- Core encode/decode
+- CLI tool (MWire)
+- Inspection and verification
+- Benchmarking and statistics
+- Python bindings
 
-### 🔄 Phase 2: Flexibility (In Progress)
-- [ ] Schema validation framework
-- [ ] STDIN/STDOUT pipeline support
-- [ ] Custom schema definitions
-- [ ] CSV/Parquet export
+### Phase 2: Flexibility (In Progress)
+- Schema validation framework
+- STDIN/STDOUT pipeline support
+- Custom schema definitions
+- CSV/Parquet export
 
-### 📋 Phase 3: Advanced Features
-- [ ] Encryption support
-- [ ] Digital signatures
-- [ ] Delta encoding visualization
-- [ ] Synthetic data generation
-- [ ] Memory profiling
+### Phase 3: Advanced Features
+- Encryption support
+- Digital signatures
+- Delta encoding visualization
+- Synthetic data generation
+- Memory profiling
 
-### 🚀 Phase 4: Ecosystem
-- [ ] Schema registry
-- [ ] Migration tools (v1→v2)
-- [ ] Plugin system
-- [ ] Additional language bindings
+### Phase 4: Ecosystem
+- Schema registry
+- Migration tools (v1→v2)
+- Plugin system
+- Additional language bindings
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 Contributions are welcome! Please:
 

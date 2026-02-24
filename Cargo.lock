@@ -427,6 +427,7 @@ dependencies = [
  "crc32fast",
  "lz4_flex",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -93,6 +93,14 @@ enum Commands {
     Verify {
         /// Input file (.json or .mtf)
         input: String,
+
+        /// Strict verification against source file
+        #[arg(long)]
+        strict: bool,
+
+        /// Source file for reconciling (.json)
+        #[arg(short, long)]
+        source: Option<String>,
     },
 
     /// Benchmark encoding/decoding performance
@@ -150,7 +158,7 @@ fn main() -> Result<()> {
             compress,
         } => stress_test::run(count, delta, compress),
 
-        Commands::Verify { input } => verify::run(&input),
+        Commands::Verify { input, strict, source } => verify::run(&input, strict, source),
 
         Commands::Benchmark { input, iterations, compress, json } => {
             benchmark::run(&input, iterations, compress, json)

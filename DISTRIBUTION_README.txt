@@ -95,8 +95,8 @@ mwire stats dataset.mtf
 ## 📚 Documentation
 
 **Full documentation available at:**
-- Website: https://mwire.dev/docs
-- GitHub: https://github.com/your-org/magenta-telemetry-format
+- Website: https://mwire.vercel.app/docs
+- GitHub: https://github.com/ndourc/mwire
 
 **Included files:**
 - QUICKSTART.txt - Get started in 5 minutes

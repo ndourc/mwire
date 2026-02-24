@@ -161,8 +161,14 @@ When type bits are `111` and field number is 31, the next byte contains an exten
 **Extended Type Codes**:
 - `0x00`: Variable-length string (length-prefixed)
 - `0x01`: Variable-length byte array
-- `0x02`: Nested structure
-- `0x03-0xFF`: Reserved
+- `0x02`: Object (Nested structure) - Count-prefixed map of UTF-8 keys and dynamic values
+- `0x03`: Array - Count-prefixed list of dynamic values
+- `0x04`: Map - Key-value pairs
+- `0x05`: List - Ordered sequence
+- `0x06`: Null - Empty value
+- `0x07`: Bool - Boolean value
+- `0x08-0x0E`: Primitives (U8, U16, U32, U64, I64, F32, F64)
+- `0x0F-0xFF`: Reserved
 
 #### Optional Fields
 
@@ -279,7 +285,7 @@ Total:               ~100 bytes
 - Device ID: "magenta-001"
 - Timestamp: 1735686690000
 - CPU usage: 45%
-- Memory used: 8GB (8589934592 bytes)
+- Memory used: 8GiB (8589934592 bytes)
 
 **Binary (hex dump)**:
 

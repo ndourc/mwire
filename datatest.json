@@ -1,0 +1,15 @@
+    {
+        "device_id": "HOST-iamKusile-001",
+        "uuid": "16145ec7-79ad-4eb6-9c5a-e0b7de4f32de",
+        "sequence_number": 90,
+        "timestamp": 1735686690000,
+        "cpu_usage": 45,
+        "memory_used": 8589934592,
+        "memory_total": 17179869184,
+        "network_rx": 1234567,
+        "network_tx": 7654321,
+        "thermal_state": "nominal",
+        "process_count": 142,
+        "agent_version": "1.2.4-stable",
+        "tailscale_ip": "100.64.0.5"
+    }

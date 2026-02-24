@@ -2,7 +2,7 @@
 //!
 //! Decodes MTF binary format into TelemetryData.
 
-use crate::types::{CompressionType, TelemetryData, TypeId};
+use crate::types::{CompressionType, TelemetryData, TypeId, ExtendedTypeId, MtfValue};
 use crate::compression;
 
 const VERSION: u8 = 0x01;
@@ -202,6 +202,11 @@ fn decode_payload(payload: &[u8], telemetry: &mut TelemetryData) -> Result<(), S
                 offset += 4;
                 set_f32_field(telemetry, field_num, value);
             }
+            7 => {
+                // Extended
+                let value = decode_value_recursive(payload, &mut offset)?;
+                set_extended_field(telemetry, field_num, value);
+            }
             _ => {
                 return Err(format!("Unsupported type: {}", type_bits));
             }
@@ -253,6 +258,144 @@ fn set_f32_field(telemetry: &mut TelemetryData, field_num: u8, value: f32) {
     match field_num {
         1 => telemetry.cpu_temperature = Some(value),
         _ => {} // Unknown field, ignore
+    }
+}
+
+/// Set extended field value
+fn set_extended_field(telemetry: &mut TelemetryData, field_num: u8, value: MtfValue) {
+    match field_num {
+        31 => {
+            // Merge dynamic value into payload
+            let json_val = serde_json::Value::from(value);
+            if let serde_json::Value::Object(map) = json_val {
+                for (k, v) in map {
+                    telemetry.payload.insert(k, v);
+                }
+            } else {
+                // If it's not an object (e.g. an array), we need a key to store it
+                // since TelemetryData.payload is a Map (flattened).
+                // Usually root arrays are handled by putting them under "items" or similar.
+                telemetry.payload.insert("_data".to_string(), json_val);
+            }
+        }
+        _ => {} // Unknown field, ignore
+    }
+}
+
+/// Recursively decode an MtfValue
+fn decode_value_recursive(payload: &[u8], offset: &mut usize) -> Result<MtfValue, String> {
+    if *offset >= payload.len() {
+        return Err("Truncated dynamic value head".to_string());
+    }
+
+    let type_byte = payload[*offset];
+    *offset += 1;
+    let type_id = ExtendedTypeId::from_u8(type_byte)?;
+
+    match type_id {
+        ExtendedTypeId::Null => Ok(MtfValue::Null),
+        ExtendedTypeId::Bool => {
+            if *offset + 1 > payload.len() { return Err("Truncated bool".to_string()); }
+            let val = payload[*offset] != 0;
+            *offset += 1;
+            Ok(MtfValue::Bool(val))
+        }
+        ExtendedTypeId::U8 => {
+            if *offset + 1 > payload.len() { return Err("Truncated u8".to_string()); }
+            let val = payload[*offset];
+            *offset += 1;
+            Ok(MtfValue::U8(val))
+        }
+        ExtendedTypeId::U16 => {
+            if *offset + 2 > payload.len() { return Err("Truncated u16".to_string()); }
+            let val = u16::from_le_bytes([payload[*offset], payload[*offset+1]]);
+            *offset += 2;
+            Ok(MtfValue::U16(val))
+        }
+        ExtendedTypeId::U32 => {
+            if *offset + 4 > payload.len() { return Err("Truncated u32".to_string()); }
+            let val = u32::from_le_bytes([
+                payload[*offset], payload[*offset+1], payload[*offset+2], payload[*offset+3]
+            ]);
+            *offset += 4;
+            Ok(MtfValue::U32(val))
+        }
+        ExtendedTypeId::U64 => {
+            if *offset + 8 > payload.len() { return Err("Truncated u64".to_string()); }
+            let val = u64::from_le_bytes(payload[*offset..*offset+8].try_into().unwrap());
+            *offset += 8;
+            Ok(MtfValue::U64(val))
+        }
+        ExtendedTypeId::I64 => {
+            if *offset + 8 > payload.len() { return Err("Truncated i64".to_string()); }
+            let val = i64::from_le_bytes(payload[*offset..*offset+8].try_into().unwrap());
+            *offset += 8;
+            Ok(MtfValue::I64(val))
+        }
+        ExtendedTypeId::F32 => {
+            if *offset + 4 > payload.len() { return Err("Truncated f32".to_string()); }
+            let val = f32::from_le_bytes(payload[*offset..*offset+4].try_into().unwrap());
+            *offset += 4;
+            Ok(MtfValue::F32(val))
+        }
+        ExtendedTypeId::F64 => {
+            if *offset + 8 > payload.len() { return Err("Truncated f64".to_string()); }
+            let val = f64::from_le_bytes(payload[*offset..*offset+8].try_into().unwrap());
+            *offset += 8;
+            Ok(MtfValue::F64(val))
+        }
+        ExtendedTypeId::String => {
+            if *offset + 4 > payload.len() { return Err("Truncated string len".to_string()); }
+            let len = u32::from_le_bytes(payload[*offset..*offset+4].try_into().unwrap()) as usize;
+            *offset += 4;
+            if *offset + len > payload.len() { return Err("Truncated string data".to_string()); }
+            let s = String::from_utf8(payload[*offset..*offset+len].to_vec())
+                .map_err(|e| format!("Invalid UTF-8 in dynamic string: {}", e))?;
+            *offset += len;
+            Ok(MtfValue::String(s))
+        }
+        ExtendedTypeId::Binary => {
+            if *offset + 4 > payload.len() { return Err("Truncated binary len".to_string()); }
+            let len = u32::from_le_bytes(payload[*offset..*offset+4].try_into().unwrap()) as usize;
+            *offset += 4;
+            if *offset + len > payload.len() { return Err("Truncated binary data".to_string()); }
+            let b = payload[*offset..*offset+len].to_vec();
+            *offset += len;
+            Ok(MtfValue::Binary(b))
+        }
+        ExtendedTypeId::Array => {
+            if *offset + 4 > payload.len() { return Err("Truncated array len".to_string()); }
+            let len = u32::from_le_bytes(payload[*offset..*offset+4].try_into().unwrap()) as usize;
+            *offset += 4;
+            let mut arr = Vec::with_capacity(len);
+            for _ in 0..len {
+                arr.push(decode_value_recursive(payload, offset)?);
+            }
+            Ok(MtfValue::Array(arr))
+        }
+        ExtendedTypeId::Object => {
+            if *offset + 4 > payload.len() { return Err("Truncated object count".to_string()); }
+            let count = u32::from_le_bytes(payload[*offset..*offset+4].try_into().unwrap()) as usize;
+            *offset += 4;
+            let mut obj = std::collections::HashMap::with_capacity(count);
+            for _ in 0..count {
+                // Decode key
+                if *offset + 4 > payload.len() { return Err("Truncated key len".to_string()); }
+                let key_len = u32::from_le_bytes(payload[*offset..*offset+4].try_into().unwrap()) as usize;
+                *offset += 4;
+                if *offset + key_len > payload.len() { return Err("Truncated key data".to_string()); }
+                let key = String::from_utf8(payload[*offset..*offset+key_len].to_vec())
+                    .map_err(|e| format!("Invalid UTF-8 in object key: {}", e))?;
+                *offset += key_len;
+                // Decode value
+                let val = decode_value_recursive(payload, offset)?;
+                obj.insert(key, val);
+            }
+            Ok(MtfValue::Object(obj))
+        }
+        ExtendedTypeId::Map | ExtendedTypeId::List => {
+            Err("Map/List types not yet implemented (use Object/Array)".to_string())
+        }
     }
 }
 

@@ -5,9 +5,10 @@
 use serde::{Serialize, Deserialize};
 
 /// Compression algorithm types
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum CompressionType {
     /// No compression
+    #[default]
     None = 0,
     /// LZ4 block compression
     Lz4 = 1,
@@ -34,9 +35,18 @@ impl CompressionType {
 pub struct TelemetryData {
     // Identity
     pub device_id: String,
+    #[serde(deserialize_with = "deserialize_uuid")]
     pub uuid: [u8; 16],
     pub timestamp: i64,  // Unix timestamp in milliseconds
     pub sequence_number: u32,
+
+    // Flags
+    #[serde(default)]
+    pub is_proxied: bool,
+    #[serde(default)]
+    pub is_delta: bool,
+    #[serde(default)]
+    pub compression_type: CompressionType,
     
     // CPU Metrics
     pub cpu_usage_percent: Option<u8>,       // 0-100
@@ -65,10 +75,10 @@ pub struct TelemetryData {
     // System
     pub uptime_seconds: Option<u64>,
     
-    // Flags
-    pub is_proxied: bool,
-    pub is_delta: bool,
-    pub compression_type: CompressionType,
+    // Dynamic payload for arbitrary JSON data
+    #[serde(flatten)]
+    pub payload: std::collections::HashMap<String, serde_json::Value>,
+
 }
 
 impl TelemetryData {
@@ -96,6 +106,7 @@ impl TelemetryData {
             network_rx_packets: None,
             network_tx_packets: None,
             uptime_seconds: None,
+            payload: std::collections::HashMap::new(),
             is_proxied: false,
             is_delta: false,
             compression_type: CompressionType::None,
@@ -198,6 +209,7 @@ pub enum FieldId {
     NetRxPackets = 14,
     NetTxPackets = 15,
     UptimeSeconds = 16,
+    DynamicPayload = 31,
 }
 
 /// Type identifiers for field encoding
@@ -212,6 +224,134 @@ pub enum TypeId {
     F64 = 5,
     Bool = 6,
     Extended = 7,
+}
+
+/// Extended type identifiers for container types and complex primitives
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[repr(u8)]
+pub enum ExtendedTypeId {
+    String = 0x00,
+    Binary = 0x01,
+    Object = 0x02,
+    Array = 0x03,
+    Map = 0x04,
+    List = 0x05,
+    Null = 0x06,
+    Bool = 0x07,
+    U8 = 0x08,
+    U16 = 0x09,
+    U32 = 0x0A,
+    U64 = 0x0B,
+    I64 = 0x0C,
+    F32 = 0x0D,
+    F64 = 0x0E,
+}
+
+impl ExtendedTypeId {
+    pub fn from_u8(v: u8) -> Result<Self, String> {
+        match v {
+            0x00 => Ok(ExtendedTypeId::String),
+            0x01 => Ok(ExtendedTypeId::Binary),
+            0x02 => Ok(ExtendedTypeId::Object),
+            0x03 => Ok(ExtendedTypeId::Array),
+            0x04 => Ok(ExtendedTypeId::Map),
+            0x05 => Ok(ExtendedTypeId::List),
+            0x06 => Ok(ExtendedTypeId::Null),
+            0x07 => Ok(ExtendedTypeId::Bool),
+            0x08 => Ok(ExtendedTypeId::U8),
+            0x09 => Ok(ExtendedTypeId::U16),
+            0x0A => Ok(ExtendedTypeId::U32),
+            0x0B => Ok(ExtendedTypeId::U64),
+            0x0C => Ok(ExtendedTypeId::I64),
+            0x0D => Ok(ExtendedTypeId::F32),
+            0x0E => Ok(ExtendedTypeId::F64),
+            _ => Err(format!("Unknown extended type: 0x{:02x}", v)),
+        }
+    }
+}
+
+/// Dynamic value for supporting arbitrary JSON structures
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum MtfValue {
+    Null,
+    Bool(bool),
+    U8(u8),
+    U16(u16),
+    U32(u32),
+    U64(u64),
+    I64(i64),
+    F32(f32),
+    F64(f64),
+    String(String),
+    Binary(Vec<u8>),
+    Array(Vec<MtfValue>),
+    Object(std::collections::HashMap<String, MtfValue>),
+}
+
+
+impl From<serde_json::Value> for MtfValue {
+    fn from(value: serde_json::Value) -> Self {
+        match value {
+            serde_json::Value::Null => MtfValue::Null,
+            serde_json::Value::Bool(v) => MtfValue::Bool(v),
+            serde_json::Value::Number(n) => {
+                if let Some(i) = n.as_u64() {
+                    if i <= u8::MAX as u64 { MtfValue::U8(i as u8) }
+                    else if i <= u16::MAX as u64 { MtfValue::U16(i as u16) }
+                    else if i <= u32::MAX as u64 { MtfValue::U32(i as u32) }
+                    else { MtfValue::U64(i) }
+                } else if let Some(i) = n.as_i64() {
+                    MtfValue::I64(i)
+                } else {
+                    MtfValue::F64(n.as_f64().unwrap_or(0.0))
+                }
+            }
+            serde_json::Value::String(s) => MtfValue::String(s),
+            serde_json::Value::Array(a) => MtfValue::Array(a.into_iter().map(MtfValue::from).collect()),
+            serde_json::Value::Object(o) => {
+                let mut map = std::collections::HashMap::new();
+                for (k, v) in o {
+                    map.insert(k, MtfValue::from(v));
+                }
+                MtfValue::Object(map)
+            }
+        }
+    }
+}
+
+impl From<MtfValue> for serde_json::Value {
+    fn from(value: MtfValue) -> Self {
+        match value {
+            MtfValue::Null => serde_json::Value::Null,
+            MtfValue::Bool(v) => serde_json::Value::Bool(v),
+            MtfValue::U8(v) => serde_json::Value::Number(v.into()),
+            MtfValue::U16(v) => serde_json::Value::Number(v.into()),
+            MtfValue::U32(v) => serde_json::Value::Number(v.into()),
+            MtfValue::U64(v) => serde_json::Value::Number(v.into()),
+            MtfValue::I64(v) => serde_json::Value::Number(v.into()),
+            MtfValue::F32(v) => serde_json::json!(v),
+            MtfValue::F64(v) => serde_json::json!(v),
+            MtfValue::String(s) => serde_json::Value::String(s),
+            MtfValue::Binary(v) => {
+                // For JSON, we represent binary as a hex string or similar
+                // We'll use hex for now.
+                let mut s = String::with_capacity(v.len() * 2);
+                for b in v {
+                    s.push_str(&format!("{:02x}", b));
+                }
+                serde_json::Value::String(s)
+            }
+            MtfValue::Array(a) => serde_json::Value::Array(a.into_iter().map(serde_json::Value::from).collect()),
+            MtfValue::Object(o) => {
+                let mut map = serde_json::Map::new();
+                for (k, v) in o {
+                    map.insert(k, serde_json::Value::from(v));
+                }
+                serde_json::Value::Object(map)
+            }
+        }
+    }
 }
 
 impl TypeId {
@@ -276,4 +416,51 @@ mod tests {
         assert!(sample.cpu_usage_percent.is_some());
         assert!(sample.memory_used.is_some());
     }
+}
+
+fn deserialize_uuid<'de, D>(deserializer: D) -> Result<[u8; 16], D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::{Visitor, Error};
+    struct UuidVisitor;
+
+    impl<'de> Visitor<'de> for UuidVisitor {
+        type Value = [u8; 16];
+
+        fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+            formatter.write_str("a UUID string or a 16-byte array")
+        }
+
+        fn visit_str<E>(self, v: &str) -> Result<Self::Value, E>
+        where
+            E: Error,
+        {
+            let clean = v.replace("-", "");
+            if clean.len() != 32 {
+                return Err(E::custom("UUID string must be 32 hex characters (ignoring hyphens)"));
+            }
+
+            let mut bytes = [0u8; 16];
+            for i in 0..16 {
+                let byte_str = &clean[i * 2..i * 2 + 2];
+                bytes[i] = u8::from_str_radix(byte_str, 16)
+                    .map_err(|_| E::custom("Invalid hex in UUID string"))?;
+            }
+            Ok(bytes)
+        }
+
+        fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
+        where
+            A: serde::de::SeqAccess<'de>,
+        {
+            let mut bytes = [0u8; 16];
+            for i in 0..16 {
+                bytes[i] = seq.next_element()?.ok_or_else(|| Error::invalid_length(i, &self))?;
+            }
+            Ok(bytes)
+        }
+    }
+
+    deserializer.deserialize_any(UuidVisitor)
 }

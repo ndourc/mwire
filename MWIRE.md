@@ -1,4 +1,4 @@
-# 🚀 MWire CLI - Summary & Quick Start
+# MWire CLI - Summary & Quick Start
 
 ## What is MWire?
 
@@ -9,25 +9,24 @@
 - **Any structured data** - General-purpose binary format with JSON-like flexibility
 - **Research & Production** - Zero-loss verification, benchmarking, and integrity checks
 
-## 🎯 Key Features
+## Key Features
 
-### ✅ **Implemented (Available Now)**
+### Implemented (Available Now)
 
-1. **Encode/Decode** - JSON ↔ MTF binary format conversion
-2. **Inspect** - View MTF file contents with packet range selection
-3. **Verify** - Round-trip integrity verification (proves zero-loss)
+1. **Encode/Decode** - JSON ↔ MTF binary format conversion (supports objects and arrays)
+2. **Inspect** - View MTF file contents with packet range selection and dynamic payload exploration
+3. **Verify** - Strict round-trip integrity verification (proves zero-loss using canonical JSON measurements)
 4. **Benchmark** - Performance analysis with throughput metrics
 5. **Stats** - Data exploration and field presence analysis
 6. **Stress Test** - High-volume performance testing
 
-### 🔄 **In Progress**
+### In Progress
 
-7. Schema validation framework
-8. STDIN/STDOUT pipeline support
-9. Header-only inspection mode
-10. JSON output for all commands
+7. Pipeline integration (STDIN/STDOUT support)
+8. Quiet mode for automation
+9. JSON output for all commands
 
-### 📋 **Planned**
+### Planned
 
 - Format conversions (CSV, Parquet)
 - Metric filtering and extraction
@@ -38,7 +37,7 @@
 
 ---
 
-## 📦 Installation & Usage
+## Installation & Usage
 
 ### Build from source:
 ```bash
@@ -84,7 +83,7 @@ mwire stress-test --count 100000 --compress
 
 ---
 
-## 🔬 Research & Credibility Features
+## Research & Credibility Features
 
 ### Zero-Loss Verification
 ```bash
@@ -117,7 +116,7 @@ mwire stats dataset.mtf --json
 
 ---
 
-## 💡 Design Philosophy
+## Design Philosophy
 
 ### Schema-Agnostic
 MWire is **not** locked to telemetry data. Use it for:
@@ -142,7 +141,7 @@ mwire encode --input app-logs.json --output logs.mtf
 
 ---
 
-## 📊 Format Specification (MTS-1)
+## Format Specification (MTS-1)
 
 **Magenta Telemetry Specification v1.0**
 
@@ -169,15 +168,15 @@ mwire encode --input app-logs.json --output logs.mtf
 - **LZ4** (fast compression, ~40-60% size reduction)
 
 ### Features:
-- ✅ Checksummed for integrity
-- ✅ Optional compression
-- ✅ Delta encoding support
-- ✅ Proxied/forwarded flag
-- ✅ Field-level encoding (sparse data)
+- Checksummed for integrity
+- Optional compression
+- Delta encoding support
+- Proxied/forwarded flag
+- Field-level encoding (sparse data)
 
 ---
 
-## 🎓 For Researchers
+## For Researchers
 
 ### Publishable Metrics
 
@@ -206,7 +205,7 @@ mwire verify dataset.json
 
 ---
 
-## 🔐 Production Readiness
+## Production Readiness
 
 ### Data Integrity
 - **CRC32 checksums** on every packet
@@ -229,7 +228,7 @@ mwire verify data.json && echo "Passed" || echo "Failed"
 
 ---
 
-## 📈 Performance Characteristics
+## Performance Characteristics
 
 ### Typical Results (vs JSON):
 - **Encode**: ~50-70% size reduction
@@ -245,9 +244,9 @@ mwire verify data.json && echo "Passed" || echo "Failed"
 
 ---
 
-## 🛣️ Roadmap
+## Roadmap
 
-### Phase 1: Foundation ✅ (Complete)
+### Phase 1: Foundation (Complete)
 - Core encode/decode
 - Inspection tools
 - Verification & benchmarking
@@ -273,7 +272,7 @@ mwire verify data.json && echo "Passed" || echo "Failed"
 
 ---
 
-## 🤝 Contributing & Feedback
+## Contributing & Feedback
 
 MWire is designed for:
 - Researchers needing publishable data
@@ -286,7 +285,7 @@ Open an issue or contribute to the project!
 
 ---
 
-## 📚 Learn More
+## Learn More
 
 - **Implementation Plan**: See `.agent/workflows/cli-enhancement-plan.md`
 - **Format Spec**: MTS-1 (Magenta Telemetry Specification)

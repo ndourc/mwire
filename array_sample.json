@@ -1,0 +1,10 @@
+[
+    {
+        "device_id": "a",
+        "cpu_usage_percent": 10
+    },
+    {
+        "device_id": "b",
+        "cpu_usage_percent": 20
+    }
+]
