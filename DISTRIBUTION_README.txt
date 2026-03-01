@@ -10,12 +10,7 @@ This distribution contains the official MWire CLI tool for Windows.
 mwire-v1.0.0-windows/
 ├── mwire.exe                  # Main executable (Windows 64-bit)
 ├── README.txt                 # This file
-├── LICENSE.txt                # MIT License
-├── QUICKSTART.txt             # Quick start guide
-├── CHANGELOG.txt              # Version history
-└── examples/
-    ├── sample.json            # Example input file
-    └── README.txt             # Examples documentation
+└── LICENSE.txt                # MIT License
 ```
 
 ---

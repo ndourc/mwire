@@ -7,6 +7,7 @@ mod stress_test;
 mod verify;
 mod benchmark;
 mod stats;
+mod schema;
 
 use clap::{Parser, Subcommand};
 use anyhow::Result;

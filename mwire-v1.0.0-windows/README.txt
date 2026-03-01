@@ -219,7 +219,7 @@ SOFTWARE.
 ## 🔄 Updates
 
 **Current Version:** 1.0.0  
-**Release Date:** February 2, 2026
+**Release Date:** February 15, 2026
 
 **Check for updates:**
 - Website: https://mwire.vercel.app/downloads
@@ -227,7 +227,7 @@ SOFTWARE.
 
 ---
 
-## What's New in v1.0.0
+## ✨ What's New in v1.0.0
 
 **Features:**
 - ✅ Encode/decode JSON ↔ MTF binary
@@ -246,7 +246,7 @@ SOFTWARE.
 
 ---
 
-## Thank You
+## 🌟 Thank You
 
 Thank you for using MWire!
 
@@ -260,7 +260,7 @@ If you find it useful, please:
 
 ---
 
-**Official Website:** https://mwire.vercel.app
+**Official Website:** https://mwire.vercel.app  
 **Documentation:** https://mwire.vercel.app/docs  
 **Source Code:** https://github.com/ndourc/mwire
 
