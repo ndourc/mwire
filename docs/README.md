@@ -1,6 +1,6 @@
 # MWire CLI Documentation
 
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Status:** Production Ready  
 **License:** MIT
 
@@ -15,9 +15,8 @@
 5. [Format Specification](#format-specification)
 6. [Use Cases](#use-cases)
 7. [Performance](#performance)
-8. [Integration Guide](#integration-guide)
-9. [Troubleshooting](#troubleshooting)
-10. [FAQ](#faq)
+8. [Troubleshooting](#troubleshooting)
+9. [FAQ](#faq)
 
 ---
 
@@ -27,24 +26,30 @@
 
 ### Key Features
 
-- [Research-Grade]: Benchmarking and statistics tools for publishable data
-- [Production-Ready]: Error handling, integrity checks, and pipeline-friendly
+- **Schema-Agnostic**: Works with any JSON structure — not limited to predefined schemas
+- **MTS1 Stream Format**: Automatic schema table extraction + delta encoding for JSON arrays
+- **LZ4 Compression**: Optional whole-body LZ4 compression for maximum size reduction
+- **CRC32 Integrity**: Every stream and packet is checksummed
+- **Full Transparency**: Inspect any `.mtf` file to see every record, field, and frame type
+- **Round-Trip Verified**: Verify command confirms zero-loss encode/decode
 
 ### Why MWire?
 
 **Compared to JSON:**
-- 2-3x smaller files
-- 5-10x faster encoding/decoding
+
+- 50–87% smaller files (schema table eliminates repeated field names; delta encoding eliminates unchanged values)
 - Built-in compression and checksumming
 - Binary format prevents text corruption
 
 **Compared to MessagePack/CBOR:**
-- Field-level encoding (sparse data optimization)
-- Telemetry-optimized but general-purpose
-- Better compression ratios with LZ4
-- Research and verification tools included
+
+- Schema table: field names stored once, referenced by u16 index
+- Delta encoding: only changed fields are encoded between snapshots
+- Whole-body LZ4 compression over the entire frame blob
+- Verification and inspection tools included
 
 **Ideal For:**
+
 - IoT and sensor data pipelines
 - Time-series databases
 - Application telemetry and metrics
@@ -64,32 +69,25 @@
 ### Build from Source
 
 ```bash
-# Clone the repository
 git clone https://github.com/ndourc/mwire.git
 cd mwire
-
-# Build release binary
 cargo build --release --bin mwire
-
-# Binary location
-./target/release/mwire
+# Binary at: target/release/mwire(.exe)
 ```
 
 ### Add to PATH (Optional)
 
 **Windows:**
+
 ```powershell
-# Copy to a directory in your PATH
-copy target\release\mwire.exe C:\Users\YourName\bin\
+copy target\release\mwire.exe C:\Program Files\MWire\
+# Add C:\Program Files\MWire\ to your system PATH
 ```
 
 **Linux/macOS:**
-```bash
-# Copy to /usr/local/bin
-sudo cp target/release/mwire /usr/local/bin/
 
-# Or add to user bin
-cp target/release/mwire ~/.local/bin/
+```bash
+sudo cp target/release/mwire /usr/local/bin/
 ```
 
 ### Verify Installation
@@ -106,501 +104,182 @@ mwire --help
 ### 1. Encode JSON to MTF
 
 ```bash
-# Basic encoding
-mwire encode -i telemetry.json -o telemetry.mtf
+# JSON array of objects → MTS1 stream (auto-detected)
+mwire encode -i dataset.json -o dataset.mtf
 
-# With compression
-mwire encode -i telemetry.json -o telemetry.mtf --compress
+# With LZ4 compression
+mwire encode -i dataset.json -o dataset.mtf --compress
+
+# Single JSON object → legacy MTF packet
+mwire encode -i device.json -o device.mtf
 ```
 
 ### 2. Decode MTF to JSON
 
 ```bash
-# Basic decoding
-mwire decode -i telemetry.mtf -o output.json
-
-# Pretty-printed JSON
-mwire decode -i telemetry.mtf -o output.json --pretty
+mwire decode -i dataset.mtf -o output.json --pretty
 ```
 
 ### 3. Inspect MTF Files
 
 ```bash
-# View first 3 packets (default)
+# First 3 records (default)
 mwire inspect dataset.mtf
 
-# View specific range
+# Full reconstructed records
+mwire inspect dataset.mtf --verbose
+
+# Specific range
 mwire inspect dataset.mtf --first 10 --last 20
 
-# View all packets with details
-mwire inspect dataset.mtf --show-all --verbose
+# All records
+mwire inspect dataset.mtf --show-all
 ```
 
 ### 4. Verify Data Integrity
 
 ```bash
 # Round-trip verification
-mwire verify telemetry.json
+mwire verify dataset.mtf
 
-# Verify MTF file
-mwire verify telemetry.mtf
+# Verify against original JSON source
+mwire verify dataset.mtf --strict --source original.json
+
+# Verify JSON (encode → decode → compare)
+mwire verify dataset.json
 ```
 
-### 5. Analyze Dataset
-
-```bash
-# Show statistics
-mwire stats dataset.mtf
-
-# Machine-readable output
-mwire stats dataset.mtf --json
-```
-
-### 6. Benchmark Performance
-
-```bash
-# Performance analysis
-mwire benchmark telemetry.json --iterations 1000
-
-# With compression
-mwire benchmark telemetry.json --compress
-
-# JSON output for analysis
-mwire benchmark telemetry.json --json > results.json
-```
+For detailed command reference, see [API.md](API.md).  
+For the binary format specification, see [FORMAT.md](FORMAT.md).
 
 ---
 
 ## Commands Reference
 
-### `encode` - Convert JSON to MTF
-
-**Syntax:**
-```bash
-mwire encode -i <input.json> -o <output.mtf> [--compress]
-```
-
-**Options:**
-- `-i, --input <FILE>` - Input JSON file (required)
-- `-o, --output <FILE>` - Output MTF file (required)
-- `--compress` - Enable LZ4 compression
-
-**Example:**
-```bash
-mwire encode -i sensor-data.json -o sensor-data.mtf --compress
-```
-
-**Input Format:**
-```json
-{
-  "device_id": "sensor-001",
-  "uuid": "a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90",
-  "timestamp": 1735686690000,
-  "sequence_number": 42,
-  "cpu_usage_percent": 45,
-  "cpu_temperature": 65.5,
-  "memory_total": 17179869184,
-  "memory_used": 8589934592
-}
-```
-
----
-
-### `decode` - Convert MTF to JSON
-
-**Syntax:**
-```bash
-mwire decode -i <input.mtf> -o <output.json> [--pretty]
-```
-
-**Options:**
-- `-i, --input <FILE>` - Input MTF file (required)
-- `-o, --output <FILE>` - Output JSON file (required)
-- `--pretty` - Pretty-print JSON output
-
-**Example:**
-```bash
-mwire decode -i sensor-data.mtf -o sensor-data.json --pretty
-```
-
----
-
-### `inspect` - View MTF File Contents
-
-**Syntax:**
-```bash
-mwire inspect <file.mtf> [OPTIONS]
-```
-
-**Options:**
-- `--verbose` - Show detailed field information
-- `--first <N>` - First packet to display (default: 1)
-- `--last <N>` - Last packet to display (default: 3)
-- `--show-all` - Show all packets with full details
-
-**Examples:**
-```bash
-# View first 3 packets (default)
-mwire inspect dataset.mtf
-
-# View packets 100-110
-mwire inspect dataset.mtf --first 100 --last 110
-
-# View all packets with verbose output
-mwire inspect dataset.mtf --show-all --verbose
-
-# Quick header check
-mwire inspect dataset.mtf --first 1 --last 1
-```
-
----
-
-### `verify` - Round-Trip Integrity Verification
-
-**Syntax:**
-```bash
-mwire verify <input.json|input.mtf>
-```
-
-**What it does:**
-- **JSON input**: Encodes to MTF, decodes back, compares all fields
-- **MTF input**: Decodes to data structure, re-encodes, compares binary
-
-**Example:**
-```bash
-mwire verify telemetry.json
-```
-
-**Output Example:**
-```
-Round-Trip Verification
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-Input: telemetry.json
-
-Mode: JSON -> MTF -> JSON
-
-Step 1/3: Reading JSON... [OK]
-Step 2/3: Encoding to MTF... [OK] (137 bytes)
-Step 3/3: Decoding MTF... [OK]
-
-Verification Results:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  [OK] Device ID: magenta-device-001
-  [OK] UUID: a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90
-  [OK] Timestamp: 1735686690000
-  [OK] Sequence: 42
-  [OK] CPU Usage: 45
-  [OK] CPU Temperature: 65.5
-  [OK] Memory Total: 17179869184
-  [OK] Memory Used: 8589934592
-  ...
-
-VERIFICATION PASSED
-   All fields match perfectly. Zero-loss serialization confirmed.
-
-Size Analysis:
-  JSON size: 582 bytes
-  MTF size: 137 bytes
-  Reduction: 76.5%
-```
-
-**Exit Codes:**
-- `0` - Verification passed
-- `1` - Verification failed (data mismatch)
-- `2` - File read/parse error
-
----
-
-### `benchmark` - Performance Analysis
-
-**Syntax:**
-```bash
-mwire benchmark <input.json|input.mtf> [OPTIONS]
-```
-
-**Options:**
-- `-n, --iterations <N>` - Number of iterations (default: 1000)
-- `--compress` - Enable compression (for JSON input)
-- `--json` - Output results as JSON
-
-**Examples:**
-```bash
-# Basic benchmark
-mwire benchmark telemetry.json --iterations 5000
-
-# With compression
-mwire benchmark telemetry.json --compress --iterations 10000
-
-# Machine-readable output
-mwire benchmark telemetry.json --json > bench-results.json
-```
-
-**Output Example:**
-```
-Performance Benchmark
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-Input: telemetry.json
-Iterations: 1000
-Compression: None
-
-Loading JSON... [OK] (582 bytes)
-
-Running 1000 encode iterations...
-[OK] Encoding complete
-
-Running 1000 decode iterations...
-[OK] Decoding complete
-
-Benchmark Results
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-Encoding Performance:
-  Total time: 15.23 ms
-  Average time: 0.0152 ms per record
-  Throughput: 65,658 records/second
-
-Decoding Performance:
-  Total time: 8.94 ms
-  Average time: 0.0089 ms per record
-  Throughput: 111,857 records/second
-
-Size Analysis:
-  Input (JSON): 582 bytes
-  Output (MTF): 137 bytes
-  Compression ratio: 4.25x
-  Size reduction: 76.5%
-
-Benchmark complete!
-
-Tip: Use --json flag for machine-readable output
-```
-
----
-
-### `stats` - Dataset Statistics
-
-**Syntax:**
-```bash
-mwire stats <file.mtf> [--json]
-```
-
-**Options:**
-- `--json` - Output as JSON
-
-**Example:**
-```bash
-# Human-readable stats
-mwire stats dataset.mtf
-
-# Machine-readable
-mwire stats dataset.mtf --json
-```
-
-**Output Example:**
-```
-MTF File Statistics
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-File: dataset.mtf
-
-Analyzing file... [OK]
-
-File Information:
-  Size: 2780000 bytes (2.65 MiB)
-  Total packets: 20000
-  Average packet size: 137.0 bytes
-
-Device Information:
-  Unique devices: 1
-    - magenta-device-001
-
-Timestamp Analysis:
-  First timestamp: 1735686690000
-  Last timestamp: 1735706689000
-  Range: 19999000 ms (5.56 hours)
-  Avg sampling interval: 1000.00 ms (~1.00 Hz)
-
-Field Presence (out of 20000 packets):
-  CPU Usage            #################### 20000/20000  (100.0%)
-  CPU Temperature      #################### 20000/20000  (100.0%)
-  CPU Frequency        #################### 20000/20000  (100.0%)
-  Memory Total         #################### 20000/20000  (100.0%)
-  Memory Used          #################### 20000/20000  (100.0%)
-  Disk Total           #################### 20000/20000  (100.0%)
-  Disk Used            #################### 20000/20000  (100.0%)
-  Network RX           #################### 20000/20000  (100.0%)
-  Network TX           #################### 20000/20000  (100.0%)
-  Uptime               #################### 20000/20000  (100.0%)
-
-Data Completeness:
-  Populated fields: 200000 / 340000
-  Completeness: 58.8%
-
-Tip: Use --json flag for machine-readable output
-```
-
----
-
-### `stress-test` - High-Volume Performance Testing
-
-**Syntax:**
-```bash
-mwire stress-test [OPTIONS]
-```
-
-**Options:**
-- `-c, --count <N>` - Number of iterations (default: 10000)
-- `--delta` - Enable delta encoding
-- `--compress` - Enable compression
-
-**Example:**
-```bash
-mwire stress-test --count 100000 --compress
-```
+MWire provides seven commands:
+
+| Command       | Description                          |
+| ------------- | ------------------------------------ |
+| `encode`      | Convert JSON to binary MTF format    |
+| `decode`      | Convert MTF back to JSON             |
+| `inspect`     | View internal structure of MTF files |
+| `verify`      | Round-trip integrity verification    |
+| `stats`       | Analyze dataset statistics           |
+| `benchmark`   | Performance measurement              |
+| `stress-test` | Synthetic high-volume testing        |
+
+See [API.md](API.md) for full command documentation with all flags and examples.
 
 ---
 
 ## Format Specification
 
-### MTF Binary Format (MTS-1)
+MWire supports two binary formats:
 
-**Packet Structure:**
+### MTS1 Stream Format (Primary)
 
-```
-┌─────────────────────────────────────────┐
-│ HEADER (15 bytes)                       │
-├─────────────────────────────────────────┤
-│ Version (1 byte): 0x01                  │
-│ Flags (1 byte):                         │
-│   - Bits 7-5: Compression (000=None,    │
-│               001=LZ4)                   │
-│   - Bit 4: Delta encoding flag          │
-│   - Bit 3: Proxied flag                 │
-│   - Bits 2-0: Reserved (0)              │
-│ Timestamp (8 bytes): i64 milliseconds   │
-│ Sequence (4 bytes): u32                 │
-│ Device ID Length (1 byte): u8           │
-├─────────────────────────────────────────┤
-│ VARIABLE DATA                           │
-├─────────────────────────────────────────┤
-│ Device ID (variable): UTF-8 string      │
-│ UUID (16 bytes): Binary UUID            │
-│ Payload (variable): Field-encoded data  │
-├─────────────────────────────────────────┤
-│ CHECKSUM (4 bytes)                      │
-├─────────────────────────────────────────┤
-│ CRC32 (4 bytes): Little-endian u32      │
-└─────────────────────────────────────────┘
-```
+Used when encoding JSON arrays of objects. Features:
+
+- **Schema table**: Field names stored once, sorted alphabetically, referenced by u16 index
+- **Snapshot frames**: Full record data every Nth record (default: 10)
+- **Delta frames**: Only changed fields between snapshots
+- **Whole-body LZ4**: All frames compressed as a single block
+- **CRC32 checksum**: Integrity verification footer
+
+See [FORMAT.md](FORMAT.md) for the complete wire format specification.
+
+### Legacy MTF Packet Format
+
+Used for single JSON objects. 15-byte header with version, flags, timestamp, sequence number, and device ID, followed by field-encoded payload and CRC32 checksum.
 
 ---
 
 ## Use Cases
 
-### 1. IoT Sensor Data Pipeline
+### Telemetry Data Pipeline
 
 ```bash
-# Collect sensor data as JSON
-sensor-collector --output sensors.json
-
-# Compress for transmission
-mwire encode -i sensors.json -o sensors.mtf --compress
-
-# Transmit (70% smaller)
-scp sensors.mtf server:/data/
-
-# Decode on server
-mwire decode -i sensors.mtf -o sensors.json --pretty
+# Collect → encode → verify → transmit → decode
+mwire encode -i readings.json -o readings.mtf --compress
+mwire verify readings.mtf --source readings.json
+scp readings.mtf server:/incoming/
+mwire decode -i readings.mtf -o readings.json --pretty
 ```
 
-### 2. Time-Series Database Ingestion
+### Data Archiving
 
 ```bash
-# Convert metrics to MTF
-mwire encode -i metrics.json -o metrics.mtf
+# Encode for long-term storage (87% smaller than JSON)
+mwire encode -i logs_2026_q1.json -o logs_2026_q1.mtf --compress
+mwire verify logs_2026_q1.mtf --strict --source logs_2026_q1.json
 
-# Verify integrity
-mwire verify metrics.mtf
+# Inspect without full decode
+mwire inspect logs_2026_q1.mtf --first 1 --last 10
+```
 
-# Analyze before import
-mwire stats metrics.mtf
+### CI/CD Data Validation
+
+```bash
+#!/bin/bash
+set -e
+mwire encode -i test_data.json -o test_data.mtf
+mwire verify test_data.mtf --strict --source test_data.json
+echo "Data integrity confirmed"
 ```
 
 ---
 
 ## Performance
 
-### Benchmark Results
+### Size Benchmarks
 
-Tested on: Intel i7-9700K, 16GB RAM, NVMe SSD
+Tested with 25,957-record Spotify dataset (10.0 MB JSON):
 
-| Operation | Throughput | Latency (avg) |
-|-----------|-----------|---------------|
-| Encode | 65,000 records/sec | 0.015 ms |
-| Decode | 112,000 records/sec | 0.009 ms |
+| Format                     | Size             | Reduction |
+| -------------------------- | ---------------- | --------- |
+| Raw JSON                   | 10,511,483 bytes | —         |
+| MTS1 stream (uncompressed) | 4,440,224 bytes  | 57.8%     |
+| MTS1 stream + LZ4          | 1,340,041 bytes  | 87.3%     |
 
 ---
 
 ## Troubleshooting
 
-### Common Issues
+### "Unsupported version: 77"
 
-#### 1. Checksum Mismatch Error
+The file is an MTS1 stream but the tool is using an older build that doesn't support them. Update to the latest MWire release.
 
-**Cause:** File corruption or attempting to read a framed stream as a single packet
+### "Checksum mismatch"
 
-**Solution:**
-```bash
-# Try inspect to see file structure
-mwire inspect file.mtf
+The file may be corrupted or truncated. Use `mwire inspect file.mtf --first 1 --last 1` to check basic structure.
 
-# Verify file integrity
-mwire verify file.mtf
-```
+### "Stream too short" / "Truncated frame data"
 
-#### 2. Version Mismatch
+The `.mtf` file is incomplete. Re-encode from the source JSON.
 
-**Cause:** File is not MTF format or is a framed stream
+### "cannot find the path specified"
 
-**Solution:**
-```bash
-# Check file type
-file dataset.mtf
-
-# Try inspection
-mwire inspect dataset.mtf --first 1 --last 1
-```
+Verify you are in the correct directory and the file paths are relative to your current working directory.
 
 ---
 
 ## FAQ
 
-### Q: Is MWire only for telemetry data?
+**Q: Is MWire only for telemetry data?**  
+No. MWire is schema-agnostic — it works with any JSON data: logs, metrics, events, product catalogs, or any array of objects.
 
-**A:** No! While optimized for telemetry, MWire is schema-agnostic and works with any structured data: logs, metrics, time-series, events, etc.
+**Q: Is the encoding lossy?**  
+No. MWire preserves full precision. Use `mwire verify` to confirm zero-loss round-trips.
 
-### Q: Does MWire support streaming?
+**Q: How does delta encoding work?**  
+Every Nth record (default: 10) is a full **snapshot**. Records between snapshots are **deltas** that only contain changed fields. The decoder maintains state and applies deltas to reconstruct complete records.
 
-**A:** Currently MWire processes complete files. Streaming support is planned for a future release.
+**Q: Can I inspect compressed files?**  
+Yes. All commands handle compressed and uncompressed MTS1 streams transparently. Decompression is automatic.
 
----
-
-## Support
-
-- **Issues**: [GitHub Issues](https://github.com/ndourc/mwire/issues)
-- **Documentation**: This guide + API docs
-- **Examples**: See `examples/` directory
-
----
-
-## License
-
-MIT License - See LICENSE file for details
+**Q: What types are supported?**  
+MWire encodes: strings, integers (i64), floats (f64), booleans, null, nested objects, and arrays.
 
 ---
 
 **MWire: Fast. Compact. Verified.**
-
-Last Updated: 2026-02-24

@@ -4,336 +4,270 @@ Get up and running with MWire in 5 minutes.
 
 ---
 
-## 1. Installation (1 minute)
+## Prerequisites
+
+- A built `mwire` binary (see [Building](#building)) or the pre-built release
+- A JSON file to encode
+
+## Building
 
 ```bash
-# Navigate to the project
+git clone https://github.com/ndourc/mwire.git
 cd mwire
-
-# Build the release binary
 cargo build --release --bin mwire
-
-# Optional: Add to PATH
-# Windows: copy target\release\mwire.exe to a directory in PATH
-# Linux/macOS: sudo cp target/release/mwire /usr/local/bin/
 ```
 
-**Verify:**
-```bash
-mwire --version
-```
+The binary is at `target/release/mwire` (or `mwire.exe` on Windows).
 
 ---
 
-## 2. Create Sample Data (30 seconds)
+## Step 1: Prepare Your Data
 
-Create `sample.json`:
+MWire works with any JSON. It's most effective with JSON arrays of objects — datasets, logs, sensor readings, etc.
+
+**Example: `sensors.json`**
+
 ```json
-{
-  "device_id": "sensor-001",
-  "uuid": "a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90",
-  "timestamp": 1735686690000,
-  "sequence_number": 1,
-  "cpu_usage_percent": 45,
-  "cpu_temperature": 65.5,
-  "cpu_frequency": 2400,
-  "memory_total": 17179869184,
-  "memory_used": 8589934592,
-  "disk_total": 1099511627776,
-  "disk_used": 549755813888,
-  "network_rx_bytes": 1234567890,
-  "network_tx_bytes": 987654321
-}
+[
+  {
+    "device_id": "sensor-001",
+    "temperature": 22.5,
+    "humidity": 45.2,
+    "timestamp": 1700000000,
+    "status": "active"
+  },
+  {
+    "device_id": "sensor-001",
+    "temperature": 22.6,
+    "humidity": 45.2,
+    "timestamp": 1700000001,
+    "status": "active"
+  },
+  {
+    "device_id": "sensor-001",
+    "temperature": 22.7,
+    "humidity": 45.1,
+    "timestamp": 1700000002,
+    "status": "active"
+  }
+]
+```
+
+Notice: `device_id`, `humidity`, and `status` are often unchanged between consecutive records. MWire's delta encoding exploits this — only changed fields are stored.
+
+---
+
+## Step 2: Encode
+
+```bash
+mwire encode -i sensors.json -o sensors.mtf
+```
+
+MWire auto-detects the JSON array and uses the **MTS1 stream format**:
+
+- Field names are extracted into a **schema table** (stored once)
+- The first record is a **snapshot** (all fields)
+- Subsequent records are **deltas** (only changed fields)
+
+Add `--compress` for LZ4 compression:
+
+```bash
+mwire encode -i sensors.json -o sensors.mtf --compress
+```
+
+**Expected output:**
+
+```
+✓ Encoded 3 records to sensors.mtf
+  Format: MTS1 stream (schema table + delta encoding)
+  Compression: LZ4 (whole-body)
+  Snapshot interval: 10
 ```
 
 ---
 
-## 3. Basic Operations (2 minutes)
+## Step 3: Inspect
 
-### Encode JSON to MTF
-
-```bash
-mwire encode -i sample.json -o sample.mtf
-```
-
-**Output:**
-```
-[OK] Encoded successfully
-  Input: 378 bytes
-  Output: 137 bytes
-  Reduction: 63.8%
-```
-
-### Decode MTF to JSON
+View what's inside the binary file:
 
 ```bash
-mwire decode -i sample.mtf -o output.json --pretty
+mwire inspect sensors.mtf
 ```
 
-### Inspect MTF File
+**Expected output:**
+
+```
+📋 Stream Header:
+  Magic:     MTS1
+  Version:   1
+  Compressed: No
+  Records:   3
+  Snapshot Interval: every 10 records
+
+📜 Schema Table (5 fields):
+  [  0] device_id
+  [  1] humidity
+  [  2] status
+  [  3] temperature
+  [  4] timestamp
+
+📸 Record #1 [SNAPSHOT] — 5 encoded fields, 52 bytes
+  ── Fields ──
+    device_id            : "sensor-001"
+    humidity             : 45.2
+    status               : "active"
+    temperature          : 22.5
+    timestamp            : 1700000000
+
+📝 Record #2 [DELTA] — 1 encoded fields, 12 bytes
+  ── Changed Fields ──
+    temperature          : 22.6
+
+📝 Record #3 [DELTA] — 2 encoded fields, 20 bytes
+  ── Changed Fields ──
+    humidity             : 45.1
+    temperature          : 22.7
+
+📊 Stream Summary:
+  Total records: 3
+  Snapshots: 1 (33.3%)
+  Deltas: 2 (66.7%)
+  Average frame size: 28.0 bytes
+```
+
+**Key observations:**
+
+- Record #1 is a **snapshot** with all 5 fields
+- Record #2 is a **delta** — only `temperature` changed (1 field instead of 5)
+- Record #3 is a **delta** — `temperature` and `humidity` changed (2 fields)
+- Average frame size is much smaller than encoding every record fully
+
+Use `--verbose` to see the full reconstructed state at each record:
 
 ```bash
-mwire inspect sample.mtf
-```
-
-**Output:**
-```
-MTF File: sample.mtf
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-File Size: 137 bytes
-
-Header:
-  Version: 0x01
-  Flags: 0b00000000
-    Compression: None
-    Delta: false
-    Proxied: false
-  Timestamp: 1735686690000
-  Sequence: 1
-  Device ID Length: 10 bytes
-
-Identity:
-  Device ID: sensor-001
-  UUID: a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90
-
-Telemetry Data:
-  CPU Usage: 45%
-  CPU Temperature: 65.5°C
-  CPU Frequency: 2400 MHz
-  Memory Total: 16.00 GiB
-  Memory Used: 8.00 GiB
-  ...
+mwire inspect sensors.mtf --verbose
 ```
 
 ---
 
-## 4. Verify Integrity (30 seconds)
+## Step 4: Decode
+
+Convert back to JSON:
 
 ```bash
-mwire verify sample.json
+mwire decode -i sensors.mtf -o output.json --pretty
 ```
 
-**Output:**
-```
-Round-Trip Verification
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+The output is a complete JSON array — every record has all fields, even those from delta frames:
 
-Step 1/3: Reading JSON... [OK]
-Step 2/3: Encoding to MTF... [OK] (137 bytes)
-Step 3/3: Decoding MTF... [OK]
-
-Verification Results:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  [OK] Device ID: sensor-001
-  [OK] UUID: a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90
-  [OK] Timestamp: 1735686690000
-  [OK] Sequence: 1
-  [OK] CPU Usage: 45
-  [OK] CPU Temperature: 65.5
-  ...
-
-VERIFICATION PASSED
-   All fields match perfectly. Zero-loss serialization confirmed.
+```json
+[
+  {
+    "device_id": "sensor-001",
+    "humidity": 45.2,
+    "status": "active",
+    "temperature": 22.5,
+    "timestamp": 1700000000
+  },
+  {
+    "device_id": "sensor-001",
+    "humidity": 45.2,
+    "status": "active",
+    "temperature": 22.6,
+    "timestamp": 1700000001
+  },
+  {
+    "device_id": "sensor-001",
+    "humidity": 45.1,
+    "status": "active",
+    "temperature": 22.7,
+    "timestamp": 1700000002
+  }
+]
 ```
 
 ---
 
-## 5. Performance Testing (1 minute)
+## Step 5: Verify
+
+Confirm zero-loss round-trip:
 
 ```bash
-mwire benchmark sample.json --iterations 1000
+mwire verify sensors.mtf --strict --source sensors.json
 ```
 
-**Output:**
+**Expected output:**
+
 ```
-Performance Benchmark
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Verifying sensors.mtf ...
+Input: MTS1 stream (3 records)
+Decode: MTS1 → 3 records
+Re-encode → Re-decode: ✓ 3 records match
+Reconciling against source: sensors.json
+✓ Source has 3 records
+✓ All records match source
+✅ VERIFICATION PASSED
+```
 
-Iterations: 1000
+Or verify JSON directly (encode → decode → compare):
 
-Encoding Performance:
-  Total time: 15.23 ms
-  Average time: 0.0152 ms per record
-  Throughput: 65,658 records/second
-
-Decoding Performance:
-  Total time: 8.94 ms
-  Average time: 0.0089 ms per record
-  Throughput: 111,857 records/second
-
-Size Analysis:
-  Input (JSON): 378 bytes
-  Output (MTF): 137 bytes
-  Compression ratio: 2.76x
-  Size reduction: 63.8%
+```bash
+mwire verify sensors.json
 ```
 
 ---
 
 ## Common Workflows
 
-### Workflow 1: Data Pipeline
+### Compress & Ship
 
 ```bash
-# 1. Collect data
-app-collector --output telemetry.json
-
-# 2. Compress for transmission
-mwire encode -i telemetry.json -o telemetry.mtf --compress
-
-# 3. Verify before sending
-mwire verify telemetry.json
-
-# 4. Transmit (smaller file size)
-scp telemetry.mtf server:/incoming/
-
-# 5. Decode on server
-mwire decode -i telemetry.mtf -o telemetry.json --pretty
+mwire encode -i data.json -o data.mtf --compress
+mwire verify data.mtf --source data.json
+# Ship data.mtf (87% smaller than data.json)
 ```
 
-### Workflow 2: Quality Assurance
+### Quick Inspection
 
 ```bash
-# 1. Encode dataset
-mwire encode -i dataset.json -o dataset.mtf
+# See structure and first few records
+mwire inspect data.mtf
 
-# 2. Verify integrity
-mwire verify dataset.json || exit 1
+# Check specific record range
+mwire inspect data.mtf --first 100 --last 105
 
-# 3. Check statistics
-mwire stats dataset.mtf
-
-# 4. Benchmark performance
-mwire benchmark dataset.json --iterations 5000
+# Full verbose view
+mwire inspect data.mtf --show-all --verbose
 ```
 
-### Workflow 3: Batch Processing
+### Batch Processing
 
 ```bash
-#!/bin/bash
-# Process all JSON files in a directory
-
-for file in data/*.json; do
-    base=$(basename "$file" .json)
-    
-    echo "Processing $file..."
-    
-    # Encode
-    mwire encode -i "$file" -o "mtf/$base.mtf" --compress
-    
-    # Verify
-    if ! mwire verify "$file"; then
-        echo "ERROR: Verification failed for $file"
-        continue
-    fi
-    
-    echo "[OK] $file processed successfully"
+# Encode all JSON files in a directory
+for f in data/*.json; do
+  mwire encode -i "$f" -o "${f%.json}.mtf" --compress
 done
 
-echo "Batch processing complete"
+# Verify all MTF files
+for f in data/*.mtf; do
+  mwire verify "$f" || echo "FAILED: $f"
+done
 ```
-
----
-
-## Next Steps
-
-1. **Read the full documentation**: [docs/README.md](README.md)
-2. **Explore API reference**: [docs/API.md](API.md)
-3. **Check examples**: [examples/](../examples/)
-4. **View format spec**: [docs/FORMAT.md](FORMAT.md)
 
 ---
 
 ## Tips
 
-### Compression
-
-Use `--compress` for:
-- Network transmission
-- Long-term storage
-- Large datasets
-
-Don't use compression for:
-- Frequently accessed data (decode overhead)
-- Already compressed data
-- Real-time streaming (latency sensitive)
-
-### Verification
-
-Always verify:
-- After encoding important data
-- Before committing to database
-- In CI/CD pipelines
-
-### Inspection
-
-Use packet ranges for large files:
-```bash
-# Quick check
-mwire inspect large-file.mtf --first 1 --last 10
-
-# Specific section
-mwire inspect large-file.mtf --first 1000 --last 1100
-
-# Full analysis (may be slow)
-mwire inspect large-file.mtf --show-all
-```
+- **JSON arrays work best**: MTS1 stream format with delta encoding is most effective for arrays of similar objects
+- **Single objects work too**: They use the legacy MTF packet format automatically
+- **Always verify important data**: `mwire verify --strict --source` is your safety net
+- **Inspect first, decode later**: Use `mwire inspect` to understand what's in a file without full decode
+- **Compression is optional but recommended**: `--compress` adds negligible encoding time but saves significant space (30–87% depending on data characteristics)
 
 ---
 
-## Troubleshooting
+## Next Steps
 
-### "Checksum mismatch" error
-
-```bash
-# Inspect to diagnose
-mwire inspect problematic.mtf --first 1 --last 1
-
-# Try verification
-mwire verify problematic.mtf
-```
-
-### "Unsupported version" error
-
-The file might be:
-- Not an MTF file
-- A framed stream being read as single packet
-- Corrupted
-
-Solution:
-```bash
-file dataset.mtf  # Check file type
-mwire inspect dataset.mtf  # Auto-detects format
-```
-
-### Performance issues
-
-For large files:
-```bash
-# Use compression
-mwire encode -i large.json -o large.mtf --compress
-
-# Limit inspection
-mwire inspect large.mtf --first 1 --last 100
-```
-
----
-
-## Help
-
-```bash
-# General help
-mwire --help
-
-# Command-specific help
-mwire encode --help
-mwire inspect --help
-mwire benchmark --help
-```
-
----
-
-**You're ready to use MWire!**
-
-For detailed documentation, see [docs/README.md](README.md)
+- [Full Command Reference](API.md) — All flags and options
+- [Format Specification](FORMAT.md) — Binary wire format details
+- [Main Documentation](README.md) — Use cases and performance benchmarks

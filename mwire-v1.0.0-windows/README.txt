@@ -1,267 +1,160 @@
-# MWire Distribution Package
-
-## 📦 Package Contents
-
-This distribution contains the official MWire CLI tool for Windows.
-
-### What's Included
-
-```
-mwire-v1.0.0-windows/
-├── mwire.exe                  # Main executable (Windows 64-bit)
-├── README.txt                 # This file
-├── LICENSE.txt                # MIT License
-├── QUICKSTART.txt             # Quick start guide
-├── CHANGELOG.txt              # Version history
-└── examples/
-    ├── sample.json            # Example input file
-    └── README.txt             # Examples documentation
-```
-
----
-
-## ⚡ Quick Start
-
-### 1. Installation
-
-**Option A: Add to PATH (Recommended)**
-1. Copy `mwire.exe` to `C:\Program Files\MWire\`
-2. Add `C:\Program Files\MWire\` to your system PATH
-3. Open new command prompt/PowerShell
-4. Test: `mwire --version`
-
-**Option B: Run Directly**
-1. Place `mwire.exe` in your project folder
-2. Run: `.\mwire.exe --version`
-
-### 2. Verify Installation
-
-```powershell
-# Check version
-mwire --version
-
-# View help
-mwire --help
-```
-
----
-
-## 🚀 Basic Usage
-
-### Encode JSON to MTF
-
-```powershell
-mwire encode -i data.json -o data.mtf
-```
-
-### Encode with Compression
-
-```powershell
-mwire encode -i data.json -o data.mtf --compress
-```
-
-### Decode MTF to JSON
-
-```powershell
-mwire decode -i data.mtf -o output.json --pretty
-```
-
-### Inspect MTF File
-
-```powershell
-mwire inspect dataset.mtf
-```
-
-### Verify Data Integrity
-
-```powershell
-mwire verify data.json
-```
-
-### Performance Benchmark
-
-```powershell
-mwire benchmark data.json --iterations 1000
-```
-
-### View Statistics
-
-```powershell
-mwire stats dataset.mtf
-```
-
----
-
-## 📚 Documentation
-
-**Full documentation available at:**
-- Website: https://mwire.vercel.app/docs
-- GitHub: https://github.com/ndourc/mwire
-
-**Included files:**
-- QUICKSTART.txt - Get started in 5 minutes
-- Full docs available online
-
----
-
-## 🔒 Security
-
-### Verify Download Integrity
-
-**SHA256 Checksum:**
-```
-[TO BE FILLED WITH ACTUAL CHECKSUM]
-```
-
-**Verify using PowerShell:**
-```powershell
-Get-FileHash mwire.exe -Algorithm SHA256
-```
-
-Compare the output with the checksum above.
-
----
-
-## 📝 System Requirements
-
-- **OS**: Windows 10 or Windows 11 (64-bit)
-- **Processor**: Any modern x64 processor
-- **RAM**: 50 MB minimum
-- **Disk Space**: 5 MB
-
-**No dependencies required** - MWire is a standalone executable.
-
----
-
-## ⚙️ Available Commands
-
-| Command | Description |
-|---------|-------------|
-| `encode` | Convert JSON to MTF binary format |
-| `decode` | Convert MTF binary to JSON |
-| `inspect` | View MTF file contents |
-| `verify` | Verify round-trip encode/decode integrity |
-| `benchmark` | Measure encoding/decoding performance |
-| `stats` | Show statistics for MTF file or dataset |
-| `stress-test` | High-volume performance testing |
-
-Use `mwire <command> --help` for detailed command help.
-
----
-
-## 🐛 Troubleshooting
-
-### "mwire is not recognized..."
-
-**Solution:** Add mwire.exe location to PATH or use full path:
-```powershell
-C:\path\to\mwire.exe --version
-```
-
-### Antivirus False Positive
-
-Some antivirus software may flag new executables. This is a false positive.
-
-**Solution:**
-1. Verify SHA256 checksum (see above)
-2. Add exception in your antivirus
-3. Download from official source only
-
-### Permission Denied
-
-**Solution:** Run as administrator or move to user directory:
-```powershell
-# Move to user bin
-move mwire.exe %USERPROFILE%\bin\
-```
-
----
-
-## 🆘 Support
-
-**Need help?**
-- Documentation: https://mwire.vercel.app/docs
-- GitHub Issues: https://github.com/ndourc/mwire/issues
-- Examples: Check the `examples/` folder
-
----
-
-## 📄 License
-
-MWire is released under the **MIT License**.
-
-```
-MIT License
-
-Copyright (c) 2026 MWire Project
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
----
-
-## 🔄 Updates
-
-**Current Version:** 1.0.0  
-**Release Date:** February 15, 2026
-
-**Check for updates:**
-- Website: https://mwire.vercel.app/downloads
-- GitHub Releases: https://github.com/ndourc/mwire/releases
-
----
-
-## ✨ What's New in v1.0.0
-
-**Features:**
-- ✅ Encode/decode JSON ↔ MTF binary
-- ✅ Inspect MTF files with packet range selection
-- ✅ Round-trip verification for data integrity
-- ✅ Performance benchmarking tools
-- ✅ Statistical analysis of datasets
-- ✅ LZ4 compression support
-- ✅ CRC32 checksum validation
-
-**Performance:**
-- 65,000+ records/sec encoding
-- 111,000+ records/sec decoding
-- 50-70% size reduction vs JSON
-- Up to 84% reduction with LZ4 compression
-
----
-
-## 🌟 Thank You
-
-Thank you for using MWire!
-
-If you find it useful, please:
-- ⭐ Star on GitHub
-- 📢 Share with colleagues
-- 🐛 Report bugs or request features
-- 💡 Contribute improvements
-
-**MWire: Fast. Compact. Verified.**
-
----
-
-**Official Website:** https://mwire.vercel.app  
-**Documentation:** https://mwire.vercel.app/docs  
-**Source Code:** https://github.com/ndourc/mwire
-
-**Made with ❤️ for the developer community**
+================================================================================
+                         MWire CLI for Windows
+                              Version 1.1.0
+================================================================================
+
+CONTENTS
+--------
+  mwire.exe      — MWire CLI binary (Windows x86_64)
+  LICENSE.txt    — MIT License
+  README.txt     — This file
+
+OVERVIEW
+--------
+MWire (Magenta Wire Format) is a high-performance, schema-agnostic binary
+serialization format for JSON data. It encodes JSON arrays into compact binary
+streams using schema tables and delta encoding, achieving 50-87% size reduction
+compared to raw JSON.
+
+Key capabilities:
+  • Schema-agnostic: works with any JSON structure
+  • MTS1 stream format: automatic schema table + delta encoding for arrays
+  • LZ4 compression: optional whole-body compression
+  • CRC32 integrity: every stream is checksummed
+  • Full transparency: inspect any .mtf file record by record
+  • Round-trip verified: zero-loss encode/decode confirmed by verify command
+
+INSTALLATION
+------------
+1. Extract all files to a folder (e.g., C:\Tools\mwire\)
+2. Add the folder to your system PATH:
+   - Open System Properties → Advanced → Environment Variables
+   - Under "Path", add the folder containing mwire.exe
+3. Or run directly: C:\Tools\mwire\mwire.exe --help
+
+QUICK START
+-----------
+Open PowerShell or Command Prompt:
+
+  # Encode JSON to binary MTF
+  mwire encode -i data.json -o data.mtf
+
+  # Encode with LZ4 compression
+  mwire encode -i data.json -o data.mtf --compress
+
+  # Decode back to JSON
+  mwire decode -i data.mtf -o output.json --pretty
+
+  # Inspect file contents
+  mwire inspect data.mtf
+
+  # Verify round-trip integrity
+  mwire verify data.mtf
+
+COMMANDS
+--------
+  encode       Convert JSON to binary MTF format
+               • JSON array of objects → MTS1 stream (schema table + delta)
+               • Single JSON object → legacy MTF packet
+               Flags: -i <input> -o <output> [--compress]
+
+  decode       Convert MTF back to JSON
+               • Auto-detects MTS1 stream vs legacy packet
+               • Decompresses LZ4 automatically
+               Flags: -i <input> -o <output> [--pretty]
+
+  inspect      View internal structure of MTF files
+               • Shows stream header, schema table, per-record frames
+               • Snapshot (📸) vs Delta (📝) frame indicators
+               • Changed field highlighting for delta frames
+               Flags: [--verbose] [--first N] [--last M] [--show-all]
+
+  verify       Round-trip integrity verification
+               • MTF: decode → re-encode → decode → compare
+               • JSON: encode → decode → compare
+               • Source reconciliation against original JSON
+               Flags: [--strict] [--source <file>]
+
+  stats        Dataset statistics analysis
+               Flags: [--json]
+
+  benchmark    Encode/decode performance measurement
+               Flags: [-n iterations] [--compress] [--json]
+
+  stress-test  Synthetic high-volume testing
+               Flags: [-c count] [--delta] [--compress]
+
+EXAMPLES
+--------
+  # Encode a dataset with compression
+  mwire encode -i telemetry.json -o telemetry.mtf --compress
+
+  # Inspect first 5 records with full state reconstruction
+  mwire inspect telemetry.mtf --first 1 --last 5 --verbose
+
+  # Verify against source JSON
+  mwire verify telemetry.mtf --strict --source telemetry.json
+
+  # View statistics
+  mwire stats telemetry.mtf
+
+SIZE EFFICIENCY
+---------------
+Tested with a 25,957-record dataset (10.0 MB JSON):
+
+  Raw JSON:                 10,511,483 bytes
+  MTS1 stream:               4,440,224 bytes  (57.8% smaller)
+  MTS1 stream + LZ4:         1,340,041 bytes  (87.3% smaller)
+
+HOW IT WORKS
+------------
+MTS1 Stream Format:
+  1. Schema Extraction — All unique field names collected, sorted, stored once
+  2. Snapshot Frames — Every 10th record encoded with all fields
+  3. Delta Frames — Intermediate records encode only changed fields
+  4. Whole-Body LZ4 — All frames compressed as one block (when --compress used)
+  5. CRC32 Checksum — Integrity footer
+
+The encoder auto-detects JSON arrays vs single objects. The decoder auto-detects
+MTS1 streams vs legacy MTF packets. No special flags needed for format selection.
+
+SYSTEM REQUIREMENTS
+-------------------
+  • Windows 10 or later (x86_64)
+  • No additional runtime dependencies
+  • No installation required — self-contained binary
+
+TROUBLESHOOTING
+---------------
+  "Unsupported version: 77"
+    → Using an older build. Replace with this version of mwire.exe.
+
+  "Checksum mismatch"
+    → File may be corrupted. Re-encode from source JSON.
+
+  "cannot find the path specified"
+    → Verify file paths are correct relative to your current directory.
+
+  "Stream too short" / "Truncated frame data"
+    → The .mtf file is incomplete. Re-encode from source.
+
+LICENSE
+-------
+MIT License — See LICENSE.txt for full text.
+
+REPOSITORY
+----------
+https://github.com/ndourc/mwire
+
+WHAT'S NEW IN 1.1.0
+--------------------
+  • MTS1 stream format: schema table + delta encoding for JSON arrays
+  • Whole-body LZ4 compression (replacing per-frame compression)
+  • inspect command: full MTS1 stream inspection with frame-level detail
+  • verify command: MTS1 round-trip verification with --source reconciliation
+  • Schema-agnostic stats command
+  • 50-87% size reduction vs raw JSON
+
+================================================================================
+                     MWire: Fast. Compact. Verified.
+================================================================================
