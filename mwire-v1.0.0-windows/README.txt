@@ -1,6 +1,6 @@
 ================================================================================
                          MWire CLI for Windows
-                              Version 1.1.0
+                              Version 1.0.0
 ================================================================================
 
 CONTENTS
@@ -146,7 +146,7 @@ REPOSITORY
 ----------
 https://github.com/ndourc/mwire
 
-WHAT'S NEW IN 1.1.0
+WHAT'S NEW IN 1.0.0
 --------------------
   • MTS1 stream format: schema table + delta encoding for JSON arrays
   • Whole-body LZ4 compression (replacing per-frame compression)
